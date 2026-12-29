@@ -2,7 +2,7 @@
 # Palm Unlock + Logo Sequence - Code
 
 - **类型 / Scope**: 掌纹解锁 + Logo 界面 · 代码版
-- **实现 / Implementation**: 掌纹与 Logo 均由 WPF 代码实时绘制，不打包 palm/intro 视频
+- **实现 / Implementation**: 掌纹与 Logo 均由 WPF 代码实时绘制，直接复用与视频版成片相同的 PalmRenderer / CyberStormRenderer（同一套绘制代码与时间轴，画面与视频版逐帧一致），不打包 palm/intro 视频
 - **启动流程 / Startup Flow**: 掌纹解锁（WPF 实时 PalmLiveWindow）→ Logo 动画（实时 SplashCanvas）→ 主界面（不含开机）
 - **版本号 / Version**: v2.1.0
 - **构建属性 / Variant**: `-p:Variant=PalmLogoCode`
@@ -16,7 +16,7 @@
 - 快捷工具、装逼模式（默认常开）、MVP 结算（本地 mvp.mp4《梦的翅膀》）、双曲目音乐合成器（嘉豪の小曲 / Faded，线性音量/EQ/频谱）
 - 规格说明 / 关于浮层、单实例、崩溃自愈与 `--no-bgm / --no-splash / --safe-mode` 等参数
 
-**本版本开场**: 掌纹解锁（WPF 实时 PalmLiveWindow）→ Logo 动画（实时 SplashCanvas）→ 主界面（不含开机）（掌纹与 Logo 均由 WPF 代码实时绘制，不打包 palm/intro 视频）
+**本版本开场**: 掌纹解锁（WPF 实时 PalmLiveWindow）→ Logo 动画（实时 SplashCanvas）→ 主界面（不含开机）（掌纹与 Logo 均由 WPF 代码实时绘制，直接复用与视频版成片相同的 PalmRenderer / CyberStormRenderer（同一套绘制代码与时间轴，画面与视频版逐帧一致），不打包 palm/intro 视频）
 
 ## 安装与使用 / Install & Usage
 ### 安装与使用 / Install & Usage
@@ -31,21 +31,21 @@
 ```powershell
 dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true `
   -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=false `
-  -p:DebugType=none -p:Variant=%VARIANT% -o publish
+  -p:DebugType=none -p:Variant=PalmLogoCode -o publish
 ```
-本版本构建属性 `-p:Variant=%VARIANT%`；Linux/macOS 请使用对应 .NET 10 SDK 命令。全部变体可用 `tools/build-variants.ps1` 一次构建。
+本版本构建属性 `-p:Variant=PalmLogoCode`；Linux/macOS 请使用对应 .NET 10 SDK 命令。全部变体可用 `tools/build-variants.ps1` 一次构建。代码版（Code）不打包开场 MP4，但复用与视频版相同的渲染代码（`LiveIntro/Renderer.cs`、`LiveIntro/PalmRenderer.cs`），因此画面与视频版逐帧一致。
 
 ## 版本差异说明 / Version Differences
-相对 palm-logo-video：掌纹与 Logo 改为实时 WPF 绘制，体积更小、无解码峰值；相对 palm-boot-code：跳过开机动画，直接以实时 Logo 收尾；纯代码版不含 palm.mp4/intro.mp4。
+相对 palm-logo-video：掌纹与 Logo 改为实时 WPF 绘制（复用成片同源渲染器，画面一致），体积更小、无解码峰值；相对 palm-boot-code：跳过开机动画，直接以实时 Logo 收尾；纯代码版不含 palm.mp4/intro.mp4。
 
 | 对比项 | 说明 |
 |---|---|
 | 开场范围 | 掌纹解锁（WPF 实时 PalmLiveWindow）→ Logo 动画（实时 SplashCanvas）→ 主界面（不含开机） |
-| 开场实现 | 掌纹与 Logo 均由 WPF 代码实时绘制，不打包 palm/intro 视频 |
+| 开场实现 | 掌纹与 Logo 均由 WPF 代码实时绘制，直接复用与视频版成片相同的 PalmRenderer / CyberStormRenderer（同一套绘制代码与时间轴，画面与视频版逐帧一致），不打包 palm/intro 视频 |
 | 打包开场资源 | 无开场视频（仅 logo/app.ico/bgm/faded/mvp） |
-| 与同类型另一版差异 | 相对 palm-logo-video：掌纹与 Logo 改为实时 WPF 绘制，体积更小、无解码峰值；相对 palm-boot-code：跳过开机动画，直接以实时 Logo 收尾；纯代码版不含 palm.mp4/intro.mp4。 |
+| 与同类型另一版差异 | 相对 palm-logo-video：掌纹与 Logo 改为实时 WPF 绘制（复用成片同源渲染器，画面一致），体积更小、无解码峰值；相对 palm-boot-code：跳过开机动画，直接以实时 Logo 收尾；纯代码版不含 palm.mp4/intro.mp4。 |
 | 与其它类型差异 | Core 无任何开场；PalmBoot 含掌纹+开机（无 Logo）；PalmLogo 含掌纹+Logo（无开机） |
-| exe 体积 | 158,344,018 字节 |
+| exe 体积 | 158,417,746 字节 |
 
 ## 文件清单 / Assets
 - 附件 exe：`JiahaoOS-v2.1.0-palm-logo-code-win-x64.exe`

@@ -127,6 +127,11 @@ public sealed class SplashCanvas : FrameworkElement
     private Pen _centerRingPen = null!, _strokeTrailPen = null!, _shineStrokePen = null!, _shineStrokeCorePen = null!;
     private readonly Brush[] _satelliteBrushes = new Brush[3];
     private readonly DispatcherTimer _timer = new(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(33) };
+#if VARIANT_PALM_LOGO && INTRO_CODE
+    // 代码版 Logo：复用视频成片同一份 CyberStormRenderer 实时绘制，时间轴对应 intro.mp4 的 5.10s 片段（8s 时间轴 2.9s–8.0s）
+    private readonly IntroVideo.CyberStormRenderer _stormLive = new(1920, 1080);
+    private const double StormOffset = 2.9, StormSeconds = 5.10;
+#endif
     private double _lastTickMs;
     private double _minFrameMs = 28.0;
     private Brush _bgBrush = null!, _progressTextBrush = null!, _progressTrackBrush = null!;
@@ -198,6 +203,9 @@ public sealed class SplashCanvas : FrameworkElement
     public void Skip()
     {
         if (!_running || _finished) return;
+#if VARIANT_PALM_LOGO && INTRO_CODE
+        return; // 代码版 Logo 与视频版一致：完整播放不可跳过
+#endif
         if (Environment.GetEnvironmentVariable("JIAHAO_NO_SKIP") == "1") return;
         Skipped = true;
         Finish();
@@ -214,6 +222,14 @@ public sealed class SplashCanvas : FrameworkElement
     private void OnFrame(object? sender, EventArgs e)
     {
         if (!_running || _finished) return;
+#if VARIANT_PALM_LOGO && INTRO_CODE
+        double vms = _clock.Elapsed.TotalMilliseconds;
+        if (vms >= StormSeconds * 1000.0) { Finish(); return; }
+        if (vms - _lastTickMs < _minFrameMs) return;
+        _lastTickMs = vms;
+        InvalidateVisual();
+        return;
+#endif
         double ms = _clock.Elapsed.TotalMilliseconds;
         if (ms >= TotalSeconds * 1000.0) { Finish(); return; }
         // 核显低配自适应：若实际帧间隔 >58 ms（渲染跟不上）永久减半粒子密度（视觉风格不变）
@@ -710,8 +726,30 @@ public sealed class SplashCanvas : FrameworkElement
     // =====================================================================
     //  渲染
     // =====================================================================
+#if VARIANT_PALM_LOGO && INTRO_CODE
+    private void DrawStormLive(DrawingContext dc)
+    {
+        double w = ActualWidth, h = ActualHeight;
+        if (w < 2 || h < 2) return;
+        dc.DrawRectangle(Brushes.Black, null, new Rect(0, 0, w, h));
+        double sc = Math.Min(w / 1920.0, h / 1080.0);
+        double ox = (w - 1920 * sc) / 2.0, oy = (h - 1080 * sc) / 2.0;
+        double el = Math.Min(_clock.Elapsed.TotalSeconds, StormSeconds);
+        dc.PushTransform(new TranslateTransform(ox, oy));
+        dc.PushTransform(new ScaleTransform(sc, sc));
+        _stormLive.DrawFrame(dc, StormOffset + el);
+        dc.Pop();
+        dc.Pop();
+    }
+#endif
+
     protected override void OnRender(DrawingContext dc)
     {
+#if VARIANT_PALM_LOGO && INTRO_CODE
+        base.OnRender(dc);
+        DrawStormLive(dc);
+        return;
+#endif
         base.OnRender(dc);
         EnsureScene();
         if (!_sceneReady) return;

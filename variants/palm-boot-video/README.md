@@ -31,9 +31,9 @@
 ```powershell
 dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true `
   -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=false `
-  -p:DebugType=none -p:Variant=%VARIANT% -o publish
+  -p:DebugType=none -p:Variant=PalmBootVideo -o publish
 ```
-本版本构建属性 `-p:Variant=%VARIANT%`；Linux/macOS 请使用对应 .NET 10 SDK 命令。全部变体可用 `tools/build-variants.ps1` 一次构建。
+本版本构建属性 `-p:Variant=PalmBootVideo`；Linux/macOS 请使用对应 .NET 10 SDK 命令。全部变体可用 `tools/build-variants.ps1` 一次构建。代码版（Code）不打包开场 MP4，但复用与视频版相同的渲染代码（`LiveIntro/Renderer.cs`、`LiveIntro/PalmRenderer.cs`），因此画面与视频版逐帧一致。
 
 ## 版本差异说明 / Version Differences
 相对 core：新增掌纹解锁视频与 2.467s 开机动画视频，完整播放不可跳过；相对 palm-boot-code：以 MP4 播放替代 WPF 实时代码绘制，旧机解码负载低、资源体积较大；不含 Logo 动画。
@@ -45,7 +45,7 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 | 打包开场资源 | palm.mp4, boot.mp4, palm_idle.png + shared |
 | 与同类型另一版差异 | 相对 core：新增掌纹解锁视频与 2.467s 开机动画视频，完整播放不可跳过；相对 palm-boot-code：以 MP4 播放替代 WPF 实时代码绘制，旧机解码负载低、资源体积较大；不含 Logo 动画。 |
 | 与其它类型差异 | Core 无任何开场；PalmBoot 含掌纹+开机（无 Logo）；PalmLogo 含掌纹+Logo（无开机） |
-| exe 体积 | 167,895,890 字节 |
+| exe 体积 | 167,973,714 字节 |
 
 ## 文件清单 / Assets
 - 附件 exe：`JiahaoOS-v2.1.0-palm-boot-video-win-x64.exe`

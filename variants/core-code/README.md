@@ -31,9 +31,9 @@
 ```powershell
 dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true `
   -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=false `
-  -p:DebugType=none -p:Variant=%VARIANT% -o publish
+  -p:DebugType=none -p:Variant=CoreCode -o publish
 ```
-本版本构建属性 `-p:Variant=%VARIANT%`；Linux/macOS 请使用对应 .NET 10 SDK 命令。全部变体可用 `tools/build-variants.ps1` 一次构建。
+本版本构建属性 `-p:Variant=CoreCode`；Linux/macOS 请使用对应 .NET 10 SDK 命令。全部变体可用 `tools/build-variants.ps1` 一次构建。代码版（Code）不打包开场 MP4，但复用与视频版相同的渲染代码（`LiveIntro/Renderer.cs`、`LiveIntro/PalmRenderer.cs`），因此画面与视频版逐帧一致。
 
 ## 版本差异说明 / Version Differences
 与 core-video 功能一致，无开场动画；交付形态偏向源码工程与构建说明（可自行 dotnet publish），与 core-video 同构。
@@ -45,7 +45,7 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 | 打包开场资源 | shared only (logo/app.ico/bgm/faded/mvp) |
 | 与同类型另一版差异 | 与 core-video 功能一致，无开场动画；交付形态偏向源码工程与构建说明（可自行 dotnet publish），与 core-video 同构。 |
 | 与其它类型差异 | Core 无任何开场；PalmBoot 含掌纹+开机（无 Logo）；PalmLogo 含掌纹+Logo（无开机） |
-| exe 体积 | 158,344,018 字节 |
+| exe 体积 | 158,417,746 字节 |
 
 ## 文件清单 / Assets
 - 附件 exe：`JiahaoOS-v2.1.0-core-code-win-x64.exe`

@@ -2,7 +2,7 @@
 # Palm Unlock + Boot Animation - Code
 
 - **类型 / Scope**: 掌纹解锁 + 开机动画 · 代码版
-- **实现 / Implementation**: 开场由 WPF 代码实时绘制（新增 PalmLiveCanvas + 现有 BootCanvas），不打包 palm/boot 视频
+- **实现 / Implementation**: 开场由 WPF 代码实时绘制，复用与视频版成片相同的渲染器代码（PalmRenderer/CyberStormRenderer 同源，逐帧画面一致）+ 现有 BootCanvas，不打包 palm/boot 视频
 - **启动流程 / Startup Flow**: 掌纹解锁（WPF 实时绘制 PalmLiveWindow）→ 开机动画（实时 BootCanvas）→ 主界面（不含 Logo）
 - **版本号 / Version**: v2.1.0
 - **构建属性 / Variant**: `-p:Variant=PalmBootCode`
@@ -16,7 +16,7 @@
 - 快捷工具、装逼模式（默认常开）、MVP 结算（本地 mvp.mp4《梦的翅膀》）、双曲目音乐合成器（嘉豪の小曲 / Faded，线性音量/EQ/频谱）
 - 规格说明 / 关于浮层、单实例、崩溃自愈与 `--no-bgm / --no-splash / --safe-mode` 等参数
 
-**本版本开场**: 掌纹解锁（WPF 实时绘制 PalmLiveWindow）→ 开机动画（实时 BootCanvas）→ 主界面（不含 Logo）（开场由 WPF 代码实时绘制（新增 PalmLiveCanvas + 现有 BootCanvas），不打包 palm/boot 视频）
+**本版本开场**: 掌纹解锁（WPF 实时绘制 PalmLiveWindow）→ 开机动画（实时 BootCanvas）→ 主界面（不含 Logo）（开场由 WPF 代码实时绘制，复用与视频版成片相同的渲染器代码（PalmRenderer/CyberStormRenderer 同源，逐帧画面一致）+ 现有 BootCanvas，不打包 palm/boot 视频）
 
 ## 安装与使用 / Install & Usage
 ### 安装与使用 / Install & Usage
@@ -31,21 +31,21 @@
 ```powershell
 dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true `
   -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=false `
-  -p:DebugType=none -p:Variant=%VARIANT% -o publish
+  -p:DebugType=none -p:Variant=PalmBootCode -o publish
 ```
-本版本构建属性 `-p:Variant=%VARIANT%`；Linux/macOS 请使用对应 .NET 10 SDK 命令。全部变体可用 `tools/build-variants.ps1` 一次构建。
+本版本构建属性 `-p:Variant=PalmBootCode`；Linux/macOS 请使用对应 .NET 10 SDK 命令。全部变体可用 `tools/build-variants.ps1` 一次构建。代码版（Code）不打包开场 MP4，但复用与视频版相同的渲染代码（`LiveIntro/Renderer.cs`、`LiveIntro/PalmRenderer.cs`），因此画面与视频版逐帧一致。
 
 ## 版本差异说明 / Version Differences
-相对 palm-boot-video：掌纹与开机改为实时 WPF 绘制，无需视频解码、体积更小，视觉风格一致；对 CPU/GPU 略有要求；纯代码版不含 palm.mp4/boot.mp4。
+相对 palm-boot-video：掌纹与开机改为实时 WPF 绘制（掌纹复用 PalmRenderer 与视频画面一致、开机复用 BootCanvas），无需视频解码、体积更小；对 CPU/GPU 略有要求；纯代码版不含 palm.mp4/boot.mp4。
 
 | 对比项 | 说明 |
 |---|---|
 | 开场范围 | 掌纹解锁（WPF 实时绘制 PalmLiveWindow）→ 开机动画（实时 BootCanvas）→ 主界面（不含 Logo） |
-| 开场实现 | 开场由 WPF 代码实时绘制（新增 PalmLiveCanvas + 现有 BootCanvas），不打包 palm/boot 视频 |
+| 开场实现 | 开场由 WPF 代码实时绘制，复用与视频版成片相同的渲染器代码（PalmRenderer/CyberStormRenderer 同源，逐帧画面一致）+ 现有 BootCanvas，不打包 palm/boot 视频 |
 | 打包开场资源 | 无开场视频（仅 logo/app.ico/bgm/faded/mvp） |
-| 与同类型另一版差异 | 相对 palm-boot-video：掌纹与开机改为实时 WPF 绘制，无需视频解码、体积更小，视觉风格一致；对 CPU/GPU 略有要求；纯代码版不含 palm.mp4/boot.mp4。 |
+| 与同类型另一版差异 | 相对 palm-boot-video：掌纹与开机改为实时 WPF 绘制（掌纹复用 PalmRenderer 与视频画面一致、开机复用 BootCanvas），无需视频解码、体积更小；对 CPU/GPU 略有要求；纯代码版不含 palm.mp4/boot.mp4。 |
 | 与其它类型差异 | Core 无任何开场；PalmBoot 含掌纹+开机（无 Logo）；PalmLogo 含掌纹+Logo（无开机） |
-| exe 体积 | 158,344,018 字节 |
+| exe 体积 | 158,417,746 字节 |
 
 ## 文件清单 / Assets
 - 附件 exe：`JiahaoOS-v2.1.0-palm-boot-code-win-x64.exe`
