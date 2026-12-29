@@ -1,21 +1,25 @@
 # 构建说明 / Build Guide
 
-环境：Windows 10/11 x64，.NET 10 SDK，无需额外依赖。
+环境：Windows 10/11 x64 + .NET 10 SDK。
 
-## 单版本构建 / Build one variant
+## 单版本构建
 ```powershell
-dotnet publish -c Release -r win-x64 --self-contained true `
-  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
-  -p:EnableCompressionInSingleFile=false -p:DebugType=none `
-  -p:Variant=PalmBootVideo -o publish
+dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true `
+  -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=false `
+  -p:DebugType=none -p:Variant=PalmBootVideo -p:Version=2.0.0 -o publish
 ```
-`Variant` 取值：`CoreVideo` / `CoreCode` / `PalmBootVideo` / `PalmBootCode` / `PalmLogoVideo` / `PalmLogoCode`；不传时为 `Full` 完整三开场版。资源按 `Variant` 条件嵌入（见 `JiaohaoOS.csproj`），App 启动流程由 `VARIANT_CORE / VARIANT_PALM_BOOT / VARIANT_PALM_LOGO / INTRO_VIDEO / INTRO_CODE` 条件编译控制。
+| Variant | Version | 版本名 |
+|---|---|---|
+| CoreVideo | 1.0.0 | core-video |
+| CoreCode | 1.0.1 | core-code |
+| PalmBootVideo | 2.0.0 | palm-boot-video |
+| PalmBootCode | 2.0.1 | palm-boot-code |
+| PalmLogoVideo | 2.1.0 | palm-logo-video |
+| PalmLogoCode | 2.1.1 | palm-logo-code |
+| Full | 3.0.0 | full-video |
 
-## 全量六版本 / Build all variants
+## 全量构建
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\build-variants.ps1
 ```
-输出到 `release-artifacts/`（已加入 .gitignore，不入库；exe 走 GitHub Releases 附件）。
-
-## 开场视频重渲染（可选）
-`tools/IntroVideo/` 为离线逐帧渲染工具；桌面版 `--render-boot` 模式可重渲染开机成片，掌纹成片见 `PalmRenderer.cs`。成片导出需 ffmpeg。
+输出到 `release-artifacts/`（已 .gitignore，不入库；exe 作为 Releases 附件）。代码版实时复用 `LiveIntro/PalmRenderer.cs`、`LiveIntro/Renderer.cs`、`Controls/BootCanvas.cs`，与视频成片同源。
