@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>JiaohaoOS</AssemblyName>
+    <RootNamespace>JiaohaoOS</RootNamespace>
+    <ApplicationIcon>assets\app.ico</ApplicationIcon>
+    <Version>2.1.0</Version>
+    <Product>Jiaohao OS</Product>
+    <Company>Jiaohao OS</Company>
+    <AssemblyTitle>Jiaohao OS</AssemblyTitle>
+    <Description>Jiaohao OS · 全屏炫技终端（磁盘扫描 / 行情 / 硬件 / 性能 / 工具 / 音量合成器）</Description>
+    <DebugType>none</DebugType>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <ServerGarbageCollector>false</ServerGarbageCollector>
+    <DefaultItemExcludes>$(DefaultItemExcludes);tools\**;mobile\**;preview\**;legacy-electron\**;release-artifacts\**;bin\**;obj\**</DefaultItemExcludes>
+    <Variant Condition="'$(Variant)' == ''">Full</Variant>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Variant)' == 'CoreVideo' Or '$(Variant)' == 'CoreCode'">
+    <DefineConstants>$(DefineConstants);VARIANT_CORE</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Variant)' == 'PalmBootVideo' Or '$(Variant)' == 'PalmBootCode'">
+    <DefineConstants>$(DefineConstants);VARIANT_PALM_BOOT</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Variant)' == 'PalmLogoVideo' Or '$(Variant)' == 'PalmLogoCode'">
+    <DefineConstants>$(DefineConstants);VARIANT_PALM_LOGO</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Variant)' == 'PalmBootVideo' Or '$(Variant)' == 'PalmLogoVideo'">
+    <DefineConstants>$(DefineConstants);INTRO_VIDEO</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Variant)' == 'PalmBootCode' Or '$(Variant)' == 'PalmLogoCode'">
+    <DefineConstants>$(DefineConstants);INTRO_CODE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="assets\logo.png" />
+    <EmbeddedResource Include="assets\bgm.mp3" />
+    <EmbeddedResource Include="assets\faded.mp3" />
+    <EmbeddedResource Include="assets\mvp.mp4" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Variant)' == 'Full' Or '$(Variant)' == 'PalmBootVideo' Or '$(Variant)' == 'PalmLogoVideo'">
+    <Resource Include="assets\palm_idle.png" />
+    <EmbeddedResource Include="assets\palm.mp4" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Variant)' == 'Full' Or '$(Variant)' == 'PalmBootVideo'">
+    <EmbeddedResource Include="assets\boot.mp4" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Variant)' == 'Full' Or '$(Variant)' == 'PalmLogoVideo'">
+    <EmbeddedResource Include="assets\intro.mp4" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,1021 @@
+<Window x:Class="JiaohaoOS.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:JiaohaoOS.Controls"
+        Title="Jiaohao OS"
+        Width="1440" Height="900"
+        WindowStyle="None" ResizeMode="NoResize" WindowState="Maximized"
+        Background="{StaticResource Base}"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display"
+        PreviewKeyDown="OnPreviewKeyDown"
+        Loaded="OnLoaded" Closing="OnClosing">
+
+  <Grid x:Name="RootGrid" ClipToBounds="True">
+    <!-- 背景层：代码雨 + 环境光 + 暗角 + 扫描光带（ZIndex 0–3） -->
+    <controls:CodeRainCanvas x:Name="CodeRain" Density="3" Panel.ZIndex="20" Opacity="0.96"/>
+    <Border x:Name="AmbientGlow" IsHitTestVisible="False" Panel.ZIndex="1"
+            Background="{StaticResource AmbientGlow}"/>
+    <Border x:Name="Vignette" IsHitTestVisible="False" Panel.ZIndex="2"
+            Background="{StaticResource VignetteBrush}"/>
+    <Rectangle x:Name="ScanSweep" Panel.ZIndex="3" IsHitTestVisible="False" Height="110"
+               VerticalAlignment="Top" Fill="{StaticResource SweepGradient}" Opacity="0">
+      <Rectangle.RenderTransform>
+        <TranslateTransform x:Name="SweepTransform" Y="-200"/>
+      </Rectangle.RenderTransform>
+    </Rectangle>
+
+    <Grid Panel.ZIndex="10">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="104"/>
+        <RowDefinition Height="*"/>
+        <RowDefinition Height="34"/>
+      </Grid.RowDefinitions>
+
+      <!-- ============ 顶部标题栏 + 模块导航 ============ -->
+      <Border Grid.Row="0" Background="#F20A1018" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1"
+              MouseLeftButtonDown="OnTitleBarMouseDown">
+        <Grid Margin="22,0">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="68"/>
+            <RowDefinition Height="36"/>
+          </Grid.RowDefinitions>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <!-- 顶部渐变霓虹高光 -->
+          <Rectangle Grid.ColumnSpan="3" Height="1.5" VerticalAlignment="Top" IsHitTestVisible="False"
+                     Fill="{StaticResource TitleHighlight}"/>
+
+          <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+            <Border Width="38" Height="38" CornerRadius="10" BorderBrush="{DynamicResource Cyan}"
+                    BorderThickness="1.2" Background="#262231">
+              <Border.Effect>
+                <DropShadowEffect BlurRadius="16" ShadowDepth="0" Opacity="0.55" Color="#22D3EE"/>
+              </Border.Effect>
+              <Image Source="pack://application:,,,/assets/logo.png" Width="36" Height="36"
+                     Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+            </Border>
+            <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+              <TextBlock Text="JIAOHAO OS" FontSize="15" FontWeight="SemiBold"
+                         Foreground="{StaticResource Text}" FontFamily="Cascadia Mono, Consolas"/>
+              <TextBlock Text="全屏炫技终端  ·  装逼模式默认常开  ·  低占用优化" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+            </StackPanel>
+          </StackPanel>
+
+          <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
+                      HorizontalAlignment="Center" Margin="16,0">
+            <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="{StaticResource Mint}" Margin="0,0,8,0"/>
+            <TextBlock x:Name="TopStatus" Text="就绪 · 选择盘符并开始扫描" Style="{StaticResource Label}"/>
+          </StackPanel>
+
+          <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+            <ToggleButton x:Name="BtnBgm" Content="♫ 播放音乐" Style="{StaticResource NavToggle}"
+                          Margin="0,0,8,0" Click="OnToggleBgm" ToolTip="一键播放/暂停《嘉豪の小曲》"/>
+            <ToggleButton x:Name="BtnFlex" Content="✦ 装逼模式" Style="{StaticResource NavToggle}"
+                          IsChecked="True" Margin="0,0,8,0" Click="OnToggleFlex"
+                          ToolTip="默认常开：霓虹粉主题、粒子/代码雨增强、放大动画与音效"/>
+            <Button x:Name="BtnSpec" Content="规格说明" Style="{StaticResource GhostButton}" Click="OnToggleSpec"/>
+            <Button x:Name="BtnCloseCmd" Content="关闭 CMD" Style="{StaticResource GhostButton}" Margin="8,0,0,0"
+                    Click="OnCloseCmd" IsEnabled="False"/>
+            <Button x:Name="BtnFullscreen" Content="退出全屏" Style="{StaticResource GhostButton}" Margin="8,0,0,0"
+                    Click="OnToggleFullscreen" ToolTip="Esc 键切换"/>
+            <Button Content="—" Width="34" Padding="0" Style="{StaticResource GhostButton}" Margin="8,0,0,0"
+                    Click="OnMinimize" ToolTip="最小化"/>
+            <Button Content="✕" Width="34" Padding="0" Style="{StaticResource DangerButton}" Margin="8,0,0,0"
+                    Click="OnExit" ToolTip="退出程序"/>
+          </StackPanel>
+
+          <!-- 模块导航栏 -->
+          <StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center">
+            <ToggleButton x:Name="NavDisk" Content="◈ 磁盘扫描" Tag="disk" Style="{StaticResource NavToggle}"
+                          IsChecked="True" Click="OnNavigate" ToolTip="F1"/>
+            <ToggleButton x:Name="NavStocks" Content="◈ 股票行情" Tag="stocks" Style="{StaticResource NavToggle}"
+                          Margin="8,0,0,0" Click="OnNavigate" ToolTip="F2"/>
+            <ToggleButton x:Name="NavHardware" Content="◈ 硬件信息" Tag="hardware" Style="{StaticResource NavToggle}"
+                          Margin="8,0,0,0" Click="OnNavigate" ToolTip="F3"/>
+            <ToggleButton x:Name="NavPerformance" Content="◈ 性能监控" Tag="performance" Style="{StaticResource NavToggle}"
+                          Margin="8,0,0,0" Click="OnNavigate" ToolTip="F4"/>
+            <ToggleButton x:Name="NavTools" Content="◈ 快捷工具" Tag="tools" Style="{StaticResource NavToggle}"
+                          Margin="8,0,0,0" Click="OnNavigate" ToolTip="F6"/>
+            <TextBlock x:Name="ModuleHint" Text="多层动画切换 · 霓虹辉光 · 本地数据" Style="{StaticResource Caption}"
+                       VerticalAlignment="Center" Margin="18,0,0,0"/>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- ============ 主体 ============ -->
+      <Grid Grid.Row="1" Margin="20,18">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition x:Name="SideCol" Width="272"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- 左侧控制栏 -->
+        <StackPanel x:Name="DiskSidePanel" Grid.Column="0" Margin="0,0,16,0">
+          <!-- 盘符选择 -->
+          <Border Style="{StaticResource PanelBorder}" Padding="16,14">
+            <StackPanel>
+              <TextBlock Text="扫描目标" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Text}"
+                         Margin="0,0,0,10"/>
+              <StackPanel x:Name="DriveList"/>
+            </StackPanel>
+          </Border>
+
+          <!-- 扫描控制 -->
+          <Border Style="{StaticResource PanelBorder}" Padding="16,14" Margin="0,14,0,0">
+            <StackPanel>
+              <TextBlock Text="扫描控制" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Text}"
+                         Margin="0,0,0,12"/>
+              <Button x:Name="BtnScan" Content="▶  开始扫描 (F5)" Style="{StaticResource PrimaryButton}"
+                      Click="OnStartScan"/>
+              <Button x:Name="BtnCancel" Content="■  取消扫描" Style="{StaticResource DangerButton}"
+                      Margin="0,8,0,0" IsEnabled="False" Click="OnCancelScan"/>
+
+              <Border Height="1" Background="{StaticResource Line}" Margin="0,14,0,12"/>
+
+              <TextBlock Text="CMD 弹窗自动关闭延迟" Style="{StaticResource Label}" Margin="0,0,0,6"/>
+              <ComboBox x:Name="CmdDelayCombo" Height="30" Style="{StaticResource DarkCombo}" SelectedIndex="2">
+                <ComboBoxItem Content="1 秒"/>
+                <ComboBoxItem Content="2 秒"/>
+                <ComboBoxItem Content="3 秒（默认）"/>
+                <ComboBoxItem Content="5 秒"/>
+                <ComboBoxItem Content="10 秒"/>
+              </ComboBox>
+
+              <CheckBox x:Name="KeepCmdOpen" Content="扫完后保持 CMD 窗口（手动关闭）"
+                        Foreground="{StaticResource TextDim}" FontSize="11.5" Margin="0,10,0,0"/>
+              <CheckBox x:Name="OpenCmdOnScan" Content="扫盘时弹出 CMD 过程窗口"
+                        Foreground="{StaticResource TextDim}" FontSize="11.5" IsChecked="True" Margin="0,6,0,0"/>
+            </StackPanel>
+          </Border>
+
+          <!-- 视觉与性能 -->
+          <Border Style="{StaticResource PanelBorder}" Padding="16,14" Margin="0,14,0,0">
+            <StackPanel>
+              <TextBlock Text="代码雨密度" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Text}"
+                         Margin="0,0,0,10"/>
+              <StackPanel Orientation="Horizontal">
+                <ToggleButton Content="关" Width="48" Style="{StaticResource NavToggle}" Click="OnRainDensity" Tag="0"/>
+                <ToggleButton Content="低" Width="48" Margin="5,0,0,0" Style="{StaticResource NavToggle}" Click="OnRainDensity" Tag="1"/>
+                <ToggleButton Content="中" Width="48" Margin="5,0,0,0" Style="{StaticResource NavToggle}" Click="OnRainDensity" Tag="2"/>
+                <ToggleButton Content="高" Width="48" Margin="5,0,0,0" Style="{StaticResource NavToggle}" Click="OnRainDensity" Tag="3" IsChecked="True"/>
+              </StackPanel>
+              <TextBlock Text="默认高 · 浮于界面之上 · 30 FPS 上限 · 自适应降帧" Style="{StaticResource Caption}"
+                         Margin="0,10,0,0" TextWrapping="Wrap"/>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- 右侧数据工作区 -->
+        <Grid x:Name="Workspace" Grid.Column="1">
+          <Grid x:Name="ViewDisk">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="3.9*"/>
+            <ColumnDefinition Width="0.95*" MinWidth="248" MaxWidth="336"/>
+          </Grid.ColumnDefinitions>
+
+          <!-- 主数据区：KPI / 图表 / 大文件与日志 -->
+          <Grid Grid.Column="0">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="230"/>
+          </Grid.RowDefinitions>
+
+          <!-- KPI 指标行 -->
+          <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="16,14">
+              <StackPanel>
+                <TextBlock Text="扫描文件数" Style="{StaticResource Label}"/>
+                <TextBlock x:Name="KpiFiles" Text="0" Style="{StaticResource Value}" Margin="0,6,0,0"/>
+                <TextBlock x:Name="KpiFilesSub" Text="FILES INDEXED" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+              </StackPanel>
+            </Border>
+
+            <Border Grid.Column="1" Style="{StaticResource CardBorder}" Padding="16,14" Margin="12,0,0,0">
+              <StackPanel>
+                <TextBlock Text="累计占用" Style="{StaticResource Label}"/>
+                <TextBlock x:Name="KpiBytes" Text="0 B" Style="{StaticResource Value}" Margin="0,6,0,0"
+                           Foreground="{DynamicResource Cyan}"/>
+                <TextBlock x:Name="KpiBytesSub" Text="TOTAL SIZE" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+              </StackPanel>
+            </Border>
+
+            <Border Grid.Column="2" Style="{StaticResource CardBorder}" Padding="16,14" Margin="12,0,0,0">
+              <StackPanel>
+                <TextBlock Text="目录数 / 耗时" Style="{StaticResource Label}"/>
+                <TextBlock x:Name="KpiDirs" Text="0" Style="{StaticResource Value}" Margin="0,6,0,0"/>
+                <TextBlock x:Name="KpiElapsed" Text="0.0 s" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+              </StackPanel>
+            </Border>
+
+            <Border Grid.Column="3" Style="{StaticResource CardBorder}" Padding="16,14" Margin="12,0,0,0">
+              <StackPanel>
+                <TextBlock Text="当前扫描速率" Style="{StaticResource Label}"/>
+                <TextBlock x:Name="KpiRate" Text="0 B/s" Style="{StaticResource Value}" Margin="0,6,0,0"
+                           Foreground="{StaticResource Mint}" FontSize="22"/>
+                <TextBlock x:Name="KpiCmd" Text="CMD 待命" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+              </StackPanel>
+            </Border>
+          </Grid>
+
+          <!-- 图表行 -->
+          <Grid Grid.Row="1" Margin="0,14,0,14">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="0.8*" MinWidth="120"/>
+              <ColumnDefinition Width="2.0*"/>
+              <ColumnDefinition Width="1.0*" MinWidth="150"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- 占用环图 -->
+            <Border Grid.Column="0" Style="{StaticResource PanelBorder}" Padding="14">
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <TextBlock Text="空间构成" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Text}"/>
+                <Grid Grid.Row="1">
+                  <controls:DonutChart x:Name="Donut" Margin="14,4"/>
+                  <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False">
+                    <TextBlock x:Name="DonutCenter" Text="待扫描" FontSize="15" FontWeight="SemiBold"
+                               Foreground="{StaticResource Text}" HorizontalAlignment="Center"/>
+                    <TextBlock x:Name="DonutSub" Text="0 类型" Style="{StaticResource Caption}"
+                               HorizontalAlignment="Center" Margin="0,3,0,0"/>
+                  </StackPanel>
+                </Grid>
+              </Grid>
+            </Border>
+
+            <!-- 类型分布 -->
+            <Border Grid.Column="1" Style="{StaticResource PanelBorder}" Padding="16,14" Margin="12,0,0,0">
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <DockPanel>
+                  <TextBlock Text="文件类型分布 · TOP 6" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Text}"/>
+                  <TextBlock Text="按占用容量排序" Style="{StaticResource Caption}" HorizontalAlignment="Right"/>
+                </DockPanel>
+                <ScrollViewer Grid.Row="1" Margin="0,10,0,0" VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                  <StackPanel x:Name="TypeBars"/>
+                </ScrollViewer>
+              </Grid>
+            </Border>
+
+            <!-- 实时速率 -->
+            <Border Grid.Column="2" Style="{StaticResource PanelBorder}" Padding="16,14" Margin="12,0,0,0">
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="*"/>
+                  <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <TextBlock Text="吞吐速率曲线" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Text}"/>
+                <controls:RateChart x:Name="RateChart" Grid.Row="1" Margin="0,10,0,0"/>
+                <TextBlock x:Name="CurrentPath" Grid.Row="2" Style="{StaticResource Caption}"
+                           Text="等待任务..." TextTrimming="CharacterEllipsis" Margin="0,8,0,0"/>
+              </Grid>
+            </Border>
+          </Grid>
+
+          <!-- 底部：大文件追踪 + 实时日志 -->
+          <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="1.35*"/>
+              <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{StaticResource PanelBorder}" Padding="16,12">
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <DockPanel>
+                  <TextBlock Text="最大文件追踪 · TOP 20" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Text}"/>
+                  <TextBlock Text="有界堆维护，不缓存完整文件树" Style="{StaticResource Caption}" HorizontalAlignment="Right"/>
+                </DockPanel>
+                <ScrollViewer Grid.Row="1" Margin="0,8,0,0" VerticalScrollBarVisibility="Auto">
+                  <StackPanel x:Name="TopFileList"/>
+                </ScrollViewer>
+              </Grid>
+            </Border>
+
+            <Border Grid.Column="1" Style="{StaticResource PanelBorder}" Padding="16,12" Margin="12,0,0,0">
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <TextBlock Text="运行日志" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Text}"/>
+                <ScrollViewer x:Name="LogScroll" Grid.Row="1" Margin="0,8,0,0" VerticalScrollBarVisibility="Auto">
+                  <StackPanel x:Name="LogList"/>
+                </ScrollViewer>
+              </Grid>
+            </Border>
+          </Grid>
+          </Grid>
+
+          <!-- 右侧固定：电脑性能实时监控（CPU / 内存 / 磁盘读写 / 网络流量；高度随屏幕自适应，底部为合成器预留空间） -->
+          <Border Grid.Column="1" Style="{StaticResource PanelBorder}" Padding="14,12" Margin="12,0,0,414">
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+              </Grid.RowDefinitions>
+              <DockPanel>
+                <TextBlock Text="性能实时监控" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Text}"/>
+                <TextBlock Text="1Hz · 60 点" Style="{StaticResource Caption}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+              </DockPanel>
+              <controls:PerfMonitorChart x:Name="ScanPerfMonitor" Grid.Row="1" Margin="0,8,0,4"/>
+              <TextBlock Grid.Row="2" Text="后台采样 · 不阻塞扫描与界面" Style="{StaticResource Caption}"/>
+            </Grid>
+          </Border>
+          </Grid>
+
+          <!-- ============ 视图：股票行情（含日 K 线） ============ -->
+          <Grid x:Name="ViewStocks" Visibility="Collapsed">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="230"/>
+              <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- 股票视图页头：登录入口与登录状态 -->
+            <DockPanel Grid.Row="0" Margin="0,0,0,10">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="美股行情 · 交易终端" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource Text}"/>
+                <TextBlock Text="本地随机游走 · 无网络请求" Style="{StaticResource Caption}"
+                           VerticalAlignment="Bottom" Margin="12,0,0,2"/>
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <TextBlock x:Name="StockLoginStatus" Text="● 未登录" Style="{StaticResource Caption}"
+                           VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <Button x:Name="BtnStockLogin" Content="登录" Style="{StaticResource GhostButton}"
+                        Click="OnOpenStockLogin"/>
+              </StackPanel>
+            </DockPanel>
+
+            <!-- 指数卡 + 指数日 K -->
+            <Grid Grid.Row="1">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="360"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <Border Grid.Column="0" Style="{StaticResource PanelBorder}" Padding="18,14">
+                <StackPanel>
+                  <TextBlock Text="模拟纳斯达克综合指数 · IXIC" Style="{StaticResource Label}"/>
+                  <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                    <TextBlock x:Name="StockIndexValue" Text="3286.42" Style="{StaticResource Value}" FontSize="34"/>
+                    <TextBlock x:Name="StockIndexChange" Text="+0.00%" Margin="14,0,0,0" FontSize="17"
+                               FontWeight="SemiBold" VerticalAlignment="Bottom" Foreground="{StaticResource Mint}"/>
+                  </StackPanel>
+                  <TextBlock Text="本地随机游走模拟 · 无网络请求 · 每 1.5 秒刷新" Style="{StaticResource Caption}" Margin="0,6,0,0"/>
+                  <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <Button Content="↻ 刷新行情" Style="{StaticResource PrimaryButton}" Click="OnRefreshStocks"/>
+                    <ToggleButton x:Name="StockAutoRefresh" Content="自动刷新" IsChecked="True"
+                                  Style="{StaticResource NavToggle}" Margin="10,0,0,0" Click="OnToggleStockAuto"/>
+                  </StackPanel>
+                  <TextBlock x:Name="StockTime" Style="{StaticResource Caption}" Margin="0,8,0,0"/>
+                </StackPanel>
+              </Border>
+              <Border Grid.Column="1" Style="{StaticResource PanelBorder}" Padding="14,10" Margin="12,0,0,0">
+                <Grid>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                  </Grid.RowDefinitions>
+                  <DockPanel>
+                    <TextBlock Text="纳斯达克指数 · 日 K 线（含 MA5 / MA10）" FontSize="13" FontWeight="SemiBold"
+                               Foreground="{StaticResource Text}"/>
+                    <TextBlock x:Name="IndexCandleInfo" Style="{StaticResource Caption}" HorizontalAlignment="Right"/>
+                  </DockPanel>
+                  <controls:CandleChart x:Name="IndexCandleChart" Grid.Row="1" Margin="0,4,0,0"/>
+                </Grid>
+              </Border>
+            </Grid>
+
+            <!-- 自选股列表 + 个股日 K -->
+            <Grid Grid.Row="2" Margin="0,14,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="560"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+
+              <Border Grid.Column="0" Style="{StaticResource PanelBorder}" Padding="16,14">
+                <Grid>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                  </Grid.RowDefinitions>
+                  <DockPanel>
+                    <TextBlock Text="自选股列表 · 点击查看个股 K 线" FontSize="13" FontWeight="SemiBold"
+                               Foreground="{StaticResource Text}"/>
+                    <TextBlock Text="红涨绿跌" Style="{StaticResource Caption}" HorizontalAlignment="Right"/>
+                  </DockPanel>
+                  <ScrollViewer Grid.Row="1" Margin="0,10,0,0" VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="StockList"/>
+                  </ScrollViewer>
+                </Grid>
+              </Border>
+
+              <Border Grid.Column="1" Style="{StaticResource PanelBorder}" Padding="16,12" Margin="12,0,0,0">
+                <Grid>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                  </Grid.RowDefinitions>
+                  <DockPanel>
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock x:Name="SelStockTitle" Text="苹果" FontSize="15" FontWeight="SemiBold"
+                                 Foreground="{StaticResource Text}"/>
+                      <TextBlock x:Name="SelStockCode" Text="AAPL" Style="{StaticResource Caption}"
+                                 Margin="10,0,0,0" VerticalAlignment="Bottom"/>
+                    </StackPanel>
+                    <TextBlock x:Name="SelStockQuote" HorizontalAlignment="Right" FontSize="14"
+                               FontWeight="SemiBold" Foreground="{StaticResource Text}"/>
+                  </DockPanel>
+                  <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,6,0,4">
+                    <TextBlock Text="日 K · 36 交易日" Style="{StaticResource Caption}"/>
+                    <TextBlock x:Name="SelStockOHLC" Style="{StaticResource Caption}" Margin="14,0,14,0"/>
+                    <TextBlock Text="MA5" Foreground="#F59E0B" FontSize="11" FontFamily="Cascadia Mono, Consolas"/>
+                    <TextBlock x:Name="SelMa5" Style="{StaticResource Caption}" Margin="5,0,12,0"/>
+                    <TextBlock Text="MA10" Foreground="#22D3EE" FontSize="11" FontFamily="Cascadia Mono, Consolas"/>
+                    <TextBlock x:Name="SelMa10" Style="{StaticResource Caption}" Margin="5,0,0,0"/>
+                  </StackPanel>
+                  <controls:CandleChart x:Name="StockCandleChart" Grid.Row="2" Margin="0,4,0,0"/>
+                </Grid>
+              </Border>
+            </Grid>
+          </Grid>
+
+          <!-- ============ 视图：硬件信息（静态信息 + 实时监控） ============ -->
+          <Grid x:Name="ViewHardware" Visibility="Collapsed">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="204"/>
+              <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <DockPanel Margin="0,0,0,10">
+              <TextBlock Text="系统硬件信息" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource Text}"/>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <TextBlock x:Name="LiveStamp" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <Button Content="↻ 重新读取" Style="{StaticResource GhostButton}" Click="OnRefreshHardware"/>
+              </StackPanel>
+            </DockPanel>
+            <UniformGrid Grid.Row="1" x:Name="HardwareCards" Columns="3" Rows="2"/>
+
+            <!-- 实时硬件监控 -->
+            <Border Grid.Row="2" Style="{StaticResource PanelBorder}" Padding="16,12" Margin="0,12,0,0">
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <DockPanel>
+                  <TextBlock Text="实时硬件监控 · 每秒刷新" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Text}"/>
+                  <TextBlock x:Name="LiveHint" Text="CPU 频率 / 占用 · 内存 · GPU · 网络 · 电池 · 磁盘余量" Style="{StaticResource Caption}" HorizontalAlignment="Right"/>
+                </DockPanel>
+                <Grid Grid.Row="1" Margin="0,12,0,0">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.15*"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+
+                  <!-- 左：CPU / 内存 / GPU / 网络 -->
+                  <StackPanel Grid.Column="0" Margin="0,0,18,0">
+                    <DockPanel>
+                      <TextBlock Text="CPU 实时频率 / 占用率" Style="{StaticResource Label}"/>
+                      <TextBlock x:Name="LiveCpuVal" Text="--" HorizontalAlignment="Right" Foreground="{StaticResource Cyan}"
+                                 FontSize="12.5" FontFamily="Cascadia Mono, Consolas"/>
+                    </DockPanel>
+                    <Border Height="8" Margin="0,6,0,16" CornerRadius="4" Background="#1C3042">
+                      <Border x:Name="LiveCpuBar" Width="0" HorizontalAlignment="Left" CornerRadius="4" Background="{StaticResource Cyan}"/>
+                    </Border>
+
+                    <DockPanel>
+                      <TextBlock Text="内存已用 / 总量" Style="{StaticResource Label}"/>
+                      <TextBlock x:Name="LiveMemVal" Text="--" HorizontalAlignment="Right" Foreground="{StaticResource Mint}"
+                                 FontSize="12.5" FontFamily="Cascadia Mono, Consolas"/>
+                    </DockPanel>
+                    <Border Height="8" Margin="0,6,0,16" CornerRadius="4" Background="#1C3042">
+                      <Border x:Name="LiveMemBar" Width="0" HorizontalAlignment="Left" CornerRadius="4" Background="{StaticResource Mint}"/>
+                    </Border>
+
+                    <DockPanel>
+                      <TextBlock Text="GPU 利用率 / 显存 / 温度" Style="{StaticResource Label}"/>
+                      <TextBlock x:Name="LiveGpuVal" Text="--" HorizontalAlignment="Right" Foreground="{StaticResource Rose}"
+                                 FontSize="12.5" FontFamily="Cascadia Mono, Consolas"/>
+                    </DockPanel>
+                    <Border Height="8" Margin="0,6,0,4" CornerRadius="4" Background="#1C3042">
+                      <Border x:Name="LiveGpuBar" Width="0" HorizontalAlignment="Left" CornerRadius="4" Background="{StaticResource Rose}"/>
+                    </Border>
+                    <TextBlock x:Name="LiveGpuSub" Style="{StaticResource Caption}" Margin="0,0,0,16"/>
+
+                    <DockPanel>
+                      <TextBlock Text="网络实时吞吐（接收 / 发送）" Style="{StaticResource Label}"/>
+                      <TextBlock x:Name="LiveNetVal" Text="--" HorizontalAlignment="Right" Foreground="{StaticResource Amber}"
+                                 FontSize="12.5" FontFamily="Cascadia Mono, Consolas"/>
+                    </DockPanel>
+                    <Border Height="8" Margin="0,6,0,4" CornerRadius="4" Background="#1C3042">
+                      <Border x:Name="LiveNetBar" Width="0" HorizontalAlignment="Left" CornerRadius="4" Background="{StaticResource Amber}"/>
+                    </Border>
+                    <TextBlock x:Name="LiveNetSub" Style="{StaticResource Caption}"/>
+                  </StackPanel>
+
+                  <!-- 右：电池 / 磁盘 / 运行时长 -->
+                  <StackPanel Grid.Column="1">
+                    <DockPanel>
+                      <TextBlock Text="电池状态" Style="{StaticResource Label}"/>
+                      <TextBlock x:Name="LiveBatVal" Text="--" HorizontalAlignment="Right" Foreground="{StaticResource Mint}"
+                                 FontSize="12.5" FontFamily="Cascadia Mono, Consolas"/>
+                    </DockPanel>
+                    <Border Height="8" Margin="0,6,0,16" CornerRadius="4" Background="#1C3042">
+                      <Border x:Name="LiveBatBar" Width="0" HorizontalAlignment="Left" CornerRadius="4" Background="{StaticResource Mint}"/>
+                    </Border>
+
+                    <TextBlock Text="磁盘实时容量" Style="{StaticResource Label}" Margin="0,0,0,6"/>
+                    <StackPanel x:Name="LiveDrives" Margin="0,0,0,14"/>
+
+                    <DockPanel>
+                      <TextBlock Text="系统运行时长" Style="{StaticResource Label}"/>
+                      <TextBlock x:Name="LiveUpVal" Text="--" HorizontalAlignment="Right" Foreground="{StaticResource Text}"
+                                 FontSize="12.5" FontFamily="Cascadia Mono, Consolas"/>
+                    </DockPanel>
+                    <TextBlock x:Name="LiveProcVal" Style="{StaticResource Caption}" Margin="0,6,0,0"/>
+                  </StackPanel>
+                </Grid>
+              </Grid>
+            </Border>
+          </Grid>
+
+          <!-- ============ 视图：性能监控 ============ -->
+          <Grid x:Name="ViewPerformance" Visibility="Collapsed">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="16,14">
+                <StackPanel>
+                  <TextBlock Text="CPU 占用" Style="{StaticResource Label}"/>
+                  <TextBlock x:Name="PerfCpuVal" Text="0.0%" Style="{StaticResource Value}" Margin="0,6,0,0"/>
+                  <Border Height="6" Margin="0,10,0,0" CornerRadius="3" Background="#1C3042">
+                    <Border x:Name="PerfCpuBar" Width="0" HorizontalAlignment="Left" CornerRadius="3" Background="{DynamicResource Cyan}"/>
+                  </Border>
+                </StackPanel>
+              </Border>
+              <Border Grid.Column="1" Style="{StaticResource CardBorder}" Padding="16,14" Margin="12,0,0,0">
+                <StackPanel>
+                  <TextBlock Text="物理内存" Style="{StaticResource Label}"/>
+                  <TextBlock x:Name="PerfMemVal" Text="0%" Style="{StaticResource Value}" Margin="0,6,0,0" Foreground="{StaticResource Mint}"/>
+                  <Border Height="6" Margin="0,10,0,0" CornerRadius="3" Background="#1C3042">
+                    <Border x:Name="PerfMemBar" Width="0" HorizontalAlignment="Left" CornerRadius="3" Background="{StaticResource Mint}"/>
+                  </Border>
+                </StackPanel>
+              </Border>
+              <Border Grid.Column="2" Style="{StaticResource CardBorder}" Padding="16,14" Margin="12,0,0,0">
+                <StackPanel>
+                  <TextBlock Text="网络吞吐 (收 / 发)" Style="{StaticResource Label}"/>
+                  <TextBlock x:Name="PerfNetVal" Text="0 KB/s" Style="{StaticResource Value}" Margin="0,6,0,0" FontSize="22" Foreground="{StaticResource Amber}"/>
+                  <TextBlock x:Name="PerfExtra" Text="进程 0 · 本程序 0 MB" Style="{StaticResource Caption}" Margin="0,10,0,0"/>
+                </StackPanel>
+              </Border>
+            </Grid>
+            <Grid Grid.Row="1" Margin="0,14,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <Border Grid.Column="0" Style="{StaticResource PanelBorder}" Padding="16,14">
+                <Grid>
+                  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                  <TextBlock Text="CPU 历史曲线" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Text}"/>
+                  <controls:RateChart x:Name="CpuChart" Grid.Row="1" Margin="0,10,0,0"/>
+                </Grid>
+              </Border>
+              <Border Grid.Column="1" Style="{StaticResource PanelBorder}" Padding="16,14" Margin="12,0,0,0">
+                <Grid>
+                  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                  <TextBlock Text="内存占用历史" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Text}"/>
+                  <controls:RateChart x:Name="MemChart" Grid.Row="1" Margin="0,10,0,0"
+                                      Accent="{StaticResource C_Mint}"/>
+                </Grid>
+              </Border>
+              <Border Grid.Column="2" Style="{StaticResource PanelBorder}" Padding="16,14" Margin="12,0,0,0">
+                <Grid>
+                  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                  <TextBlock Text="网络流量历史" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Text}"/>
+                  <controls:RateChart x:Name="NetChart" Grid.Row="1" Margin="0,10,0,0"
+                                      Accent="{StaticResource C_Amber}"/>
+                </Grid>
+              </Border>
+            </Grid>
+          </Grid>
+
+          <!-- ============ 视图：快捷工具 ============ -->
+          <Grid x:Name="ViewTools" Visibility="Collapsed">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <DockPanel Margin="0,0,0,12">
+              <TextBlock Text="快捷工具启动器" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource Text}"/>
+              <TextBlock Text="白名单映射 · 仅启动本地系统程序" Style="{StaticResource Caption}" HorizontalAlignment="Right"/>
+            </DockPanel>
+            <Border Grid.Row="1" Style="{StaticResource PanelBorder}" Padding="18">
+              <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <WrapPanel x:Name="ToolGrid"/>
+              </ScrollViewer>
+            </Border>
+          </Grid>
+        </Grid>
+      </Grid>
+
+      <!-- ============ 浮动层：右下角 VOLUME SYNTH（全线性音频控件，始终高于主界面） ============ -->
+      <Border x:Name="SynthShadow" Grid.Row="1" Grid.RowSpan="2" Panel.ZIndex="49" Width="334" Height="308"
+              HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,40"
+              CornerRadius="20" Background="#9903070C" IsHitTestVisible="False"/>
+      <!-- MVP 结算按钮：位于右下角合成器正上方（代码按合成器实际高度动态定位，收起/展开自动跟随） -->
+      <Button x:Name="BtnMvp" Grid.Row="1" Grid.RowSpan="2" Panel.ZIndex="51"
+              HorizontalAlignment="Right" VerticalAlignment="Bottom" Width="326" Height="40" Margin="0,0,22,360"
+              Style="{StaticResource PrimaryButton}" Foreground="#FFFFE7B0" BorderBrush="#FFFFD479"
+              FontWeight="Bold" FontSize="14" Content="✦  MVP 结算  ✦" Click="OnPlayMvpVideo"
+              ToolTip="MVP 结算 · 播放《梦的翅膀》">
+        <Button.Background>
+          <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#40FFD479" Offset="0"/>
+            <GradientStop Color="#30FF2E88" Offset="0.52"/>
+            <GradientStop Color="#2822D3EE" Offset="1"/>
+          </LinearGradientBrush>
+        </Button.Background>
+      </Button>
+      <Border x:Name="VolumeSynth" Grid.Row="1" Grid.RowSpan="2" Panel.ZIndex="50" Style="{StaticResource SynthPanelBorder}"
+              Width="326" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+              Margin="0,0,22,48" Padding="14,10,14,10">
+        <StackPanel>
+          <DockPanel Margin="0,0,0,6">
+            <StackPanel Orientation="Horizontal">
+              <Ellipse x:Name="SynthLed" Width="7" Height="7" Fill="{StaticResource Mint}"
+                       VerticalAlignment="Center" Margin="0,0,7,0"/>
+              <TextBlock Text="VOLUME SYNTH" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource Text}"
+                         FontFamily="Cascadia Mono, Consolas"/>
+              <TextBlock Text="JIAOHAO OS · BGM MIXER" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+            </StackPanel>
+            <Button x:Name="BtnSynthCollapse" Content="▾" Width="24" Height="20" Padding="0" FontSize="11"
+                    Style="{StaticResource GhostButton}" HorizontalAlignment="Right"
+                    Click="OnToggleSynth" ToolTip="收起 / 展开合成器"/>
+          </DockPanel>
+
+          <StackPanel x:Name="SynthBody">
+            <!-- 频谱与波形（自绘可视化，非控件） -->
+            <controls:SynthVisualizer x:Name="SynthViz" Height="56" Margin="0,0,0,8"/>
+
+            <!-- 系统主音量：水平线性进度条（绑定 Windows 系统音量） -->
+            <DockPanel Margin="0,0,0,1">
+              <TextBlock Text="SYSTEM VOLUME" FontSize="9.5" Foreground="{StaticResource TextDim}"
+                         FontFamily="Cascadia Mono, Consolas" VerticalAlignment="Center"/>
+              <TextBlock x:Name="SynthVolText" Text="55%" HorizontalAlignment="Right" FontSize="11"
+                         FontWeight="SemiBold" Foreground="{DynamicResource Cyan}"
+                         FontFamily="Cascadia Mono, Consolas"/>
+            </DockPanel>
+            <controls:LinearSlider x:Name="MasterSlider" Height="22" Value="0.55" ShowTicks="True"
+                                   Margin="0,0,0,6" ToolTip="拖动 / 滚轮调节 Windows 系统主音量"/>
+
+            <!-- 曲目切换 + 播放进度：水平线性进度条，可拖动跳转 -->
+            <Grid Margin="0,0,0,3">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <StackPanel Grid.Column="0" Orientation="Horizontal">
+                <ToggleButton x:Name="TrackBtn0" Content="♪ 嘉豪の小曲" Tag="0" IsChecked="True"
+                              Style="{StaticResource NavToggle}" Padding="6,2,6,2" FontSize="10"
+                              Click="OnSelectTrack" ToolTip="嘉豪の小曲完整版（默认自动播放曲目）"/>
+                <ToggleButton x:Name="TrackBtn1" Content="♪ Faded" Tag="1"
+                              Style="{StaticResource NavToggle}" Padding="6,2,6,2" FontSize="10"
+                              Margin="4,0,0,0" Click="OnSelectTrack" ToolTip="Faded - Alan Walker"/>
+              </StackPanel>
+              <TextBlock x:Name="SynthTimeText" Grid.Column="2" Text="00:00 / 00:00" VerticalAlignment="Center"
+                         HorizontalAlignment="Right" FontSize="10.5" Foreground="{StaticResource TextDim}"
+                         FontFamily="Cascadia Mono, Consolas"/>
+            </Grid>
+            <controls:LinearSlider x:Name="TrackSlider" Height="22" Value="0" Margin="0,0,0,6"/>
+
+            <!-- LOW / MID / HI：统一水平线性均衡条 -->
+            <Grid Margin="0,0,0,3">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="34"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="26"/>
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="LOW" FontSize="9.5" Foreground="{StaticResource TextDim}" VerticalAlignment="Center"
+                         FontFamily="Cascadia Mono, Consolas"/>
+              <controls:LinearSlider x:Name="EqLow" Grid.Column="1" Height="18" Value="0.65"/>
+              <TextBlock x:Name="EqLowVal" Grid.Column="2" Text="65" FontSize="9.5" Foreground="{StaticResource TextDim}"
+                         HorizontalAlignment="Right" VerticalAlignment="Center" FontFamily="Cascadia Mono, Consolas"/>
+            </Grid>
+            <Grid Margin="0,0,0,3">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="34"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="26"/>
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="MID" FontSize="9.5" Foreground="{StaticResource TextDim}" VerticalAlignment="Center"
+                         FontFamily="Cascadia Mono, Consolas"/>
+              <controls:LinearSlider x:Name="EqMid" Grid.Column="1" Height="18" Value="0.65"/>
+              <TextBlock x:Name="EqMidVal" Grid.Column="2" Text="65" FontSize="9.5" Foreground="{StaticResource TextDim}"
+                         HorizontalAlignment="Right" VerticalAlignment="Center" FontFamily="Cascadia Mono, Consolas"/>
+            </Grid>
+            <Grid Margin="0,0,0,8">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="34"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="26"/>
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="HI" FontSize="9.5" Foreground="{StaticResource TextDim}" VerticalAlignment="Center"
+                         FontFamily="Cascadia Mono, Consolas"/>
+              <controls:LinearSlider x:Name="EqHi" Grid.Column="1" Height="18" Value="0.65"/>
+              <TextBlock x:Name="EqHiVal" Grid.Column="2" Text="65" FontSize="9.5" Foreground="{StaticResource TextDim}"
+                         HorizontalAlignment="Right" VerticalAlignment="Center" FontFamily="Cascadia Mono, Consolas"/>
+            </Grid>
+
+            <!-- 播放 / 静音 / 状态 -->
+            <DockPanel>
+              <StackPanel Orientation="Horizontal">
+                <Button x:Name="BtnSynthPlay" Content="▶ 播放" Style="{StaticResource PrimaryButton}"
+                        Padding="10,6,10,6" FontSize="11.5" Click="OnSynthPlay"/>
+                <Button x:Name="BtnSynthMute" Content="静音" Style="{StaticResource GhostButton}"
+                        Padding="10,6,10,6" FontSize="11" Margin="8,0,0,0" Click="OnSynthMute"
+                        ToolTip="系统静音 / 取消系统静音"/>
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Ellipse x:Name="SynthStateDot" Width="6" Height="6" Fill="{StaticResource TextMute}"
+                         VerticalAlignment="Center" Margin="0,0,6,0"/>
+                <TextBlock x:Name="SynthStateText" Text="待机" Style="{StaticResource Caption}"
+                           Foreground="{StaticResource TextDim}"/>
+              </StackPanel>
+            </DockPanel>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- ============ 底部状态栏 ============ -->
+      <Border Grid.Row="2" Background="#E6080F18" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
+        <Grid Margin="20,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <TextBlock x:Name="StatMode" Text="● 全屏模式" Foreground="{DynamicResource Cyan}" FontSize="11.5"/>
+            <TextBlock Text="   |   " Style="{StaticResource Caption}"/>
+            <TextBlock x:Name="StatMemory" Text="MEM -- MB" Style="{StaticResource Caption}"/>
+            <TextBlock Text="   |   " Style="{StaticResource Caption}"/>
+            <TextBlock x:Name="StatFps" Text="FX -- FPS" Style="{StaticResource Caption}"/>
+            <TextBlock Text="   |   " Style="{StaticResource Caption}"/>
+            <TextBlock x:Name="StatExtra" Text="" Foreground="{StaticResource Rose}" FontSize="11.5"/>
+          </StackPanel>
+          <TextBlock Grid.Column="1" Text="Esc 退出全屏 · F11 切换全屏 · F5 扫盘 · F1–F6 模块 · Ctrl+M 音乐" Style="{StaticResource Caption}"
+                     HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          <TextBlock Grid.Column="2" x:Name="StatTime" Style="{StaticResource Caption}"
+                     VerticalAlignment="Center" FontFamily="Cascadia Mono, Consolas"/>
+        </Grid>
+      </Border>
+
+      <!-- ============ 灵动岛：股票账户登录成功提示（顶部居中，ZIndex 90） ============ -->
+      <Border x:Name="DynamicIsland" Grid.RowSpan="3" Panel.ZIndex="90" Visibility="Collapsed"
+              HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,14,0,0"
+              Background="#F5070C14" BorderBrush="#8834D399" BorderThickness="1" CornerRadius="24"
+              Padding="16,9,22,9" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
+        <Border.RenderTransform>
+          <TransformGroup>
+            <ScaleTransform x:Name="IslandScale" ScaleX="1" ScaleY="1"/>
+            <TranslateTransform x:Name="IslandShift" Y="0"/>
+          </TransformGroup>
+        </Border.RenderTransform>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <Border Width="22" Height="22" CornerRadius="11" Background="#2E34D399">
+            <TextBlock Text="✓" FontSize="13" FontWeight="Bold" Foreground="#FF34D399"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <TextBlock x:Name="IslandText" Text="账户登录成功" Foreground="#FFF2FAFF" FontSize="15"
+                     FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,0"
+                     FontFamily="Microsoft YaHei UI, Segoe UI"/>
+        </StackPanel>
+      </Border>
+
+      <!-- ============ 股票账户登录浮层（ZIndex 96） ============ -->
+      <Border x:Name="LoginOverlay" Grid.RowSpan="3" Panel.ZIndex="96" Visibility="Collapsed"
+              Background="#C2060B12">
+        <Border Width="480" Style="{StaticResource PanelBorder}" Padding="26"
+                VerticalAlignment="Center" HorizontalAlignment="Center">
+          <StackPanel>
+            <DockPanel>
+              <StackPanel>
+                <TextBlock Text="股票账户登录" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource Text}"/>
+                <TextBlock Text="STOCK TERMINAL  ·  ACCOUNT LOGIN" Style="{StaticResource Caption}" Margin="0,4,0,0"/>
+              </StackPanel>
+              <Button Content="✕" Style="{StaticResource GhostButton}" HorizontalAlignment="Right"
+                      VerticalAlignment="Top" Padding="9,5" Click="OnCloseStockLogin"/>
+            </DockPanel>
+            <Border Height="1" Background="{StaticResource Line}" Margin="0,16,0,16"/>
+            <TextBlock Text="账户名" Style="{StaticResource Label}"/>
+            <TextBox x:Name="LoginAccount" Height="38" Margin="0,6,0,0" MaxLength="24"
+                     Background="#FF0B1622" Foreground="#FFE6F1F7" CaretBrush="#FF22D3EE"
+                     BorderBrush="#FF22D3EE" BorderThickness="1" Padding="10,7" FontSize="14"
+                     VerticalContentAlignment="Center" KeyDown="OnLoginInputKeyDown"
+                     FontFamily="Microsoft YaHei UI, Segoe UI"/>
+            <TextBlock Text="密码" Style="{StaticResource Label}" Margin="0,14,0,0"/>
+            <PasswordBox x:Name="LoginPassword" Height="38" Margin="0,6,0,0" MaxLength="32"
+                         Background="#FF0B1622" Foreground="#FFE6F1F7" CaretBrush="#FF22D3EE"
+                         BorderBrush="#FF34506A" BorderThickness="1" Padding="10,7" FontSize="14"
+                         VerticalContentAlignment="Center" KeyDown="OnLoginPasswordKeyDown"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+              <Button x:Name="BtnLoginCancel" Content="取消" Style="{StaticResource GhostButton}" Click="OnCloseStockLogin"/>
+              <Button x:Name="BtnLoginConfirm" Content="登 录" Style="{StaticResource PrimaryButton}" Margin="10,0,0,0"
+                      Click="OnConfirmStockLogin"/>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </Border>
+
+      <!-- ============ 规格说明浮层（最高层 ZIndex 100） ============ -->
+      <Border x:Name="SpecOverlay" Grid.RowSpan="3" Panel.ZIndex="100" Visibility="Collapsed"
+              Background="#F4060B12" BorderBrush="{DynamicResource Cyan}" BorderThickness="0,0,0,0">
+        <Border Width="860" MaxHeight="760" Style="{StaticResource PanelBorder}" Padding="28"
+                VerticalAlignment="Center" HorizontalAlignment="Center">
+          <Grid>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="*"/>
+              <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <DockPanel>
+              <StackPanel>
+                <TextBlock Text="Jiaohao OS" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource Text}"/>
+                <TextBlock Text="关于与设计规格  ·  全屏炫技终端  ·  v2.2" Style="{StaticResource Caption}" Margin="0,4,0,0"/>
+              </StackPanel>
+              <Button Content="关闭 (Esc)" Style="{StaticResource GhostButton}" HorizontalAlignment="Right"
+                      Click="OnToggleSpec"/>
+            </DockPanel>
+
+            <ScrollViewer Grid.Row="1" Margin="0,6,0,0" VerticalScrollBarVisibility="Auto">
+              <StackPanel>
+                <TextBlock Text="一、界面美化方向" Style="{StaticResource SpecTitle}"/>
+                <TextBlock Style="{StaticResource SpecRow}">
+                  <Run Text="配色方案："/><Run Text="曜石青霓（Obsidian Cyber）。底色 #060A10 曜石黑，面板 #0E1724 深海蓝灰，主强调色 #22D3EE 电光青，辅色 #34D399 荧光绿，警示 #F59E0B / #FB7185。高对比文字 #E6F1F7，避免大面积纯白造成刺眼。" />
+                </TextBlock>
+                <TextBlock Style="{StaticResource SpecRow}" Margin="0,6,0,0">
+                  <Run Text="动效风格："/><Run Text="克制的技术感。代码雨为唯一持续背景动效（30 FPS 上限）；扫描时一条低透明度青色光带纵向扫过；卡片仅入场淡入，不做常驻缩放/抖动；状态指示灯缓呼吸。所有动画限制在少量元素，避免 BlurEffect 大面积重绘。" />
+                </TextBlock>
+                <TextBlock Style="{StaticResource SpecRow}" Margin="0,6,0,0">
+                  <Run Text="布局结构："/><Run Text="无边框默认全屏，顶部 68px 标题栏（品牌 / 状态 / 操作），左侧 272px 控制栏（盘符、扫描参数、代码雨密度），右侧数据区（三段式：KPI 卡片 → 环图/类型分布/速率曲线 → 大文件追踪/运行日志）+ 磁盘扫描页最右侧固定性能实时监控栏（3.9* 主数据区 + 0.95* 监控栏，宽 248–336 DIP 自适应，底部预留 344 DIP 与右下角合成器上下错开互不遮挡），底部 34px 状态栏（全屏状态、内存、帧率、快捷键）。" />
+                </TextBlock>
+
+                <TextBlock Text="二、性能优化目标与约束" Style="{StaticResource SpecTitle}"/>
+                <TextBlock Style="{StaticResource SpecRow}">
+                  <Run Text="内存上限："/><Run Text="工作集目标 ≤200 MB（主动保护：>155 MB 起每 12 秒非阻塞回收 1 代并收缩工作集，>200 MB 额外降低代码雨密度；最小化时立即回收并收缩工作集；扫描期每 5 万条目回收 Gen0）。扫描使用单次 EnumerateFileSystemInfos 流式遍历，仅保留 Top 20 大文件、≤ 25 个扩展名聚合与 60 点速率历史，绝不缓存完整文件列表；进度回调合并至 100 ms 一次。优化后实测可见主界面稳定 82–108 MB，最小化约 37 MB，开场峰值约 249–273 MB。" />
+                </TextBlock>
+                <TextBlock Style="{StaticResource SpecRow}" Margin="0,6,0,0">
+                  <Run Text="目标帧率："/><Run Text="代码雨 30 FPS 封顶，由低优先级 DispatcherTimer（Background）驱动，输入、扫描与状态计时永远优先；CPU 繁忙时自动让出帧，窗口不可见/最小化、或密度设为「关」时完全停绘（含装逼模式）。FormattedText、画笔与布局预缓存，字形缓存首次按真实 DPI 构建一次，每帧零分配；内置绘制耗时 EMA 帧预算：单帧绘制过重时自动从 30→20 FPS（低配从 20→15 FPS）保护响应，恢复后再回到基准帧率，视觉效果与速度不变；图表为纯矢量按需重绘，无轮询定时器。" />
+                </TextBlock>
+                <TextBlock Style="{StaticResource SpecRow}" Margin="0,6,0,0">
+                  <Run Text="启动速度："/><Run Text="默认三阶段串场开场（风格互不雷同，详见九·三掌纹登录）：⓪ 掌纹登录界面（5.00 s 离线成片冷青掌纹扫描：主验证区 0.76× 置左 + 右侧手掌大小紧凑验证点；300 汇聚粒子 / 150 浮尘 / 80 拖尾余烬 / 28 十字星芒 / 16 旋转体积光束 / 周期扩散涟漪 / 验证闪白+112 火花；无触摸提示文案，播完定格，触摸屏幕任意处确认）→ ① 原版手机开机页「Jiahao OS」2.45 s（深蓝极光/冰晶星尘/纯白珠光 Logo，视觉精修：14 道冷白体积光束、极光幕帘、8 枚冰晶雪花、2 道流星、2 道环绕光弧、Logo 4 处星芒、标题镜面扫光与冰蓝细线、进度刻度、微标签/HUD 角标；详见第十节）→ ② 0.62 s 交叉淡入衔接 5.10 s 赛博故障风暴 Logo 成片视频（1920×1080 30fps H.264 Main@4.0、约 17.4Mbps、153 帧、11.1MB、无音轨；逐笔绘制 W+Λ、珠光/霓虹描边、RGB 色散与故障切片、冲击波/射线、宽银幕耀斑/纵向光轴、JIA HAO 回弹猛砸与三次镜面扫光、终章定格、黑场收尾）→ ③ 主界面 0.43 s 由黑渐入；全程点击 / 空格 / Esc 跳过（Boot 跳过直入主界面；视频跳过冻结画面，背景音乐不受影响）。音乐：应用启动即由 MusicService 从 00:00 连续播放《嘉豪の小曲完整版》，贯穿 Boot → 静音 Logo 视频 → 主界面全程不暂停、不切歌、不定位高潮、不重开；仅用户手动点合成器 Faded 芯片才会切歌；--no-bgm 不自动播背景乐；--no-palm 跳过掌纹登录页；--no-boot 直接播放视频；--classic-intro / --no-video 走原版 Boot + 3.85 s SplashCanvas 实时动画；--no-splash 直入主界面；--no-skip 仅自检禁用跳过。视频资源流式解压至 %TEMP%\JiaohaoOS\intro_cyberstorm_logo_v3.mp4（版本缓存 11,106,537 字节命中即跳过资源读取，不整段入内存），MediaElement 流式解码；自然播完先关闭并释放媒体栈再非阻塞 GC+Trim 并构建主界面。发布关闭单文件压缩（exe 约 164MB / 非压缩）换取更低峰值：最终非压缩自包含成品开场实测冷缓存峰值 223MB / 热缓存 210MB（压缩版 296–303MB，降约 80MB；开发构建 214MB），含掌纹登录页整链峰值约 231MB（--no-bgm），转场后主界面 82–114MB；解码失败/超时 8 s/资源缺失自动回退原版 SplashCanvas 实时动画（音乐继续当前进度）；intro.lock 自愈保持；--no-splash 冷启动主窗约 0.6 s。" />
+                </TextBlock>
+
+                <TextBlock Text="三、CMD 命令窗口（弹出时机 / 内容 / 关闭方式）" Style="{StaticResource SpecTitle}"/>
+                <TextBlock Style="{StaticResource SpecRow}">
+                  <Run Text="弹出时机："/><Run Text="点击「开始扫描」或按 F5 时立即（&lt; 100 ms）弹出真实的 cmd.exe 控制台窗口，并自动定位到屏幕右侧，避免遮挡主界面数据；可通过「扫盘时弹出 CMD 过程窗口」关闭。" />
+                </TextBlock>
+                <TextBlock Style="{StaticResource SpecRow}" Margin="0,6,0,0">
+                  <Run Text="显示内容："/><Run Text="青绿色控制台，标题 JIAOHAO OS DISK SCAN :: X: [LIVE TRAVERSAL]；先打印目标盘符、开始时间与命令说明横幅，随后实时滚动执行 dir X:\ /s /a-d /-c 的真实逐目录遍历输出，最后打印结束标记。主程序统计由 DiskScanner 并行独立计算，因此 CMD 输出速率不影响界面数据准确性。" />
+                </TextBlock>
+                <TextBlock Style="{StaticResource SpecRow}" Margin="0,6,0,0">
+                  <Run Text="关闭方式："/><Run Text="默认主扫描完成后按所选延迟（默认 3 秒）自动关闭并终止残留 dir 进程；点击顶部「关闭 CMD」可立即关闭；勾选「保持 CMD 窗口」则改为手动关闭（窗口 X 或输入 exit）；点击「取消扫描」会立即终止 CMD 进程树。" />
+                </TextBlock>
+
+                <TextBlock Text="四、全屏模式的退出与切换" Style="{StaticResource SpecTitle}"/>
+                <TextBlock Style="{StaticResource SpecRow}">
+                  <Run Text="启动即全屏（WindowStyle=None + Maximized，覆盖任务栏）。按 Esc 或点击顶部「退出全屏」恢复为可调整大小的普通窗口（1280×800 居中）；按 F11、双击标题栏或点击「进入全屏」重新进入全屏。最小化 / 关闭使用右上角按钮，Alt+F4 也可退出。" />
+                </TextBlock>
+
+                <TextBlock Text="五、代码雨与霓虹粒子背景" Style="{StaticResource SpecTitle}"/>
+                <TextBlock Style="{StaticResource SpecRow}">
+                  <Run Text="以单一 DrawingVisual 绘制下落的代码符号（01、{}、=&gt;、0x、DIR、NTFS、SCAN 等）与霓虹粒子（漂移、近邻连线、鼠标斥力），头部电光青高亮、尾部渐隐为荧光绿。支持「关 / 低 / 中 / 高」四档密度，默认「高」；置于 Panel.ZIndex=20 成为前景浮层（主界面 10 之上、合成器 49/50 与规格模态 100 之下），飘落代码与粒子直接浮于 UI 面板之上且 IsHitTestVisible=False 不拦截点击；为保文字可读，代码雨/粒子透明度收敛至 0.05–0.45 / 0.11–0.6。性能优化：高密度下列数比例 0.80（flex）、粒子上限 58、连线距离收敛 14500，低优先级定时器 30 FPS 上限（低配 50 ms ≈20 FPS，极端慢帧自适应 66 ms ≈15 FPS），最小化/不可见/密度「关」时完全停绘；绘制耗时 EMA 帧预算自动让帧，每帧零分配，实测主界面稳定约 21 FPS（软件渲染），整机稳态 CPU 约占单核 14.4%（低配 13.5%，关闭代码雨 3.3%）。" />
+                </TextBlock>
+
+                <TextBlock Text="六、六大功能模块与炫技交互" Style="{StaticResource SpecTitle}"/>
+                <TextBlock Style="{StaticResource SpecRow}">
+                  <Run Text="顶部导航可切换：磁盘扫描（F1，含右侧固定性能实时监控：CPU 使用率 / 内存占用（% + 已用/总 GB）/ 磁盘读写（读/写 MB/s）/ 网络流量（↓/↑ KB/s）四项色点 + 实时数值 + 60 点平滑面积曲线（Catmull-Rom 三次贝塞尔 + 渐变填充 + 末点光晕）；1Hz 低优先级定时器、Task.Run 后台线程采样 CPU 差分 / GlobalMemoryStatusEx / PDH PhysicalDisk(_Total)（失败回退 LogicalDisk，再失败 N/A）/ 网卡字节差分；仅可见且未最小化时采样、数据到达才重绘、60 点历史上限、绘制零分配；首采样惰性在后台创建采样器不占转场时间；样本不足 60 点铺满宽度；宽 248–336 DIP 随屏幕自适应，1366×768/1920×1080/2560×1600 布局协调）、股票行情（F2，美股模拟：纳斯达克 IXIC 指数 + 苹果 AAPL / 英伟达 NVDA / 亚马逊 AMZN / 微软 MSFT / 谷歌 GOOGL / 特斯拉 TSLA / Meta / AMD 超威半导体，本地随机游走 + 指数与个股日 K 线，含 MA5/MA10、成交量柱与悬停十字线，点击自选股切换，零网络请求）、硬件信息（F3，静态信息 + 每秒刷新的实时监控：CPU 频率/占用、内存、GPU 利用率/显存/温度/功耗、网络、电池、磁盘容量与运行时长）、性能监控（F4，1Hz 采样与三条历史曲线）、快捷工具（F6，白名单启动本地程序）。切换时触发「光带扫过 + 旧视图收起 + 新视图错层滑入」多层动画与合成音效。" />
+                </TextBlock>
+
+                <TextBlock Text="七、装逼模式（默认常开）与背景音乐" Style="{StaticResource SpecTitle}"/>
+                <TextBlock Style="{StaticResource SpecRow}">
+                  <Run Text="「✦ 装逼模式」默认常开、无需手动切换：全局强调色为霓虹粉、粒子约 1.6 倍、代码雨升档、动画时长放大并启用增强和弦音效；仍可点击按钮关闭（或启动加 --normal 对比）。背景音乐由应用级 MusicService（WPF MediaPlayer，不依赖窗口）承载：应用一启动即自动播放默认曲目《嘉豪の小曲完整版》，贯穿手机启动页 → 霓虹 Logo 动画 → 主界面全程连续（--no-bgm 可禁用）；内嵌两首 MP3——♪ 嘉豪の小曲（02:57）与 ♪ Faded - Alan Walker（01:08，已替换为最新版 Faded.mp3），绝无外部文件。合成器面板两枚曲目芯片即时切换：播放中切歌保持播放（新曲从 00:00 继续），暂停中切歌保持暂停（PAUSED），系统音量/静音状态不变；单曲循环（播完自动重播）；顶部「♫ 播放音乐」与面板「暂停/播放」双向同步；Ctrl+M 可切换播放/暂停。默认开场不切歌：启动即从 00:00 连续播放《嘉豪の小曲完整版》贯穿 Boot → 静音 Logo 视频 → 主界面，不因切入视频或跳过而暂停/重排/定位高潮；手动曲目切换仍可用。" />
+                </TextBlock>
+
+                <TextBlock Text="八、层级与右下角 VOLUME SYNTH 合成器" Style="{StaticResource SpecTitle}"/>
+                <TextBlock Style="{StaticResource SpecRow}">
+                  <Run Text="浮动元素显式分层：主界面 10、前景代码雨/粒子浮层 20、合成器浮层 49/50、规格说明模态 100；CMD/终端弹出窗口在后台线程按标题定位并置顶（TOPMOST），不再被全屏界面遮挡。右下角合成器全部音频控件统一为水平线性进度条：SYSTEM VOLUME 音量条直接调节并双向同步 Windows 系统主音量（Core Audio），静音按钮切换系统静音；两枚曲目芯片（♪ 嘉豪の小曲 / ♪ Faded）即时切歌且播放/暂停状态延续；TRACK 播放进度条控制内嵌 MP3 的播放/暂停、单曲循环与拖动跳转并显示时间（02:57 / 01:08）；LOW/MID/HI 均衡条驱动 22 柱频谱+示波器；无音频设备时自动降级为控制背景音乐音量，面板可折叠。" />
+                </TextBlock>
+                <TextBlock Style="{StaticResource SpecRow}" Margin="0,6,0,0">
+                  <Run Text="MVP 结算按钮与《梦的翅膀》MV：" /><Run Text="合成器正上方固定金色描边胶囊按钮「✦ MVP 结算 ✦」（宽 326，ZIndex 51，随 VolumeSynth.SizeChanged 动态计算底边距 48+实际高度+10，展开/收起自动贴合；右侧性能监控栏底距 414 DIP 不遮挡）。点击：记录背景音乐播放状态并暂停 → Hide 主窗（暂停代码雨/合成器/监控采样）→ 模态全屏 MvpVideoWindow 播放内嵌 assets/mvp.mp4（已更新为用户最新《梦的翅膀》原文件 8.39MB / 8,392,724 字节、1280×720 横屏、30fps、22.85s、H.264 Constrained Baseline + AAC-LC，音轨原样保留；流式缓存至 %TEMP%\JiaohaoOS\mvp_dream_wings_v2.mp4，自动清理旧 v1，不整段入内存；Stretch=Uniform 自适应横竖屏）→ 关闭/ Esc 后释放 MediaPlayer 栈（Stop/Close/Source=null）、Show+Activate 主窗并恢复音乐（若原先 PLAYING 且当前 PAUSED 则 TogglePlayPause，曲目/进度/系统音量静音不变）。窗口：深空渐变+青粉侧氛围光、金色 MVP 徽标 +「梦的翅膀」标题、✕ 关闭(Esc)、MediaElement Stretch=Uniform 居中竖屏；底部渐变控制栏可点击/拖动进度条、暂停/播放、重播、mm:ss/mm:ss 时间；Space 播放暂停、←/→ ±5s、Esc 关闭、点击画面切换暂停；播完显示重播；解码失败/超时/缺资源显示错误提示可 Esc 关闭。实测模态期间整进程约 55–180MB，关闭恢复主窗约 113MB、原曲继续 PLAYING。" />
+                </TextBlock>
+
+                <TextBlock Text="九、霓虹 Logo 开机动画（Splash，第二段）与进入主界面流程" Style="{StaticResource SpecTitle}"/>
+                <TextBlock Style="{StaticResource SpecRow}">
+                  <Run Text="时长 3.85 s（+0.43 s 转场），电影级剪辑手法与粒子：黑底 #04070B + 暗角、中心青紫呼吸光晕、64 颗闪烁尘埃与 12 个缓慢漂浮代码字符；相机开场 1.38→1.0 速度斜坡拉远，并在 Logo 锁定（1.70 s）/字标猛砸（1.98 s）/切出（3.64 s）叠加脉冲缩放与 5.2/3.4/3.8 px 衰减镜头震动；0.03 s 白色开场闪帧 + 0.04 s 16 枚放射火花；0.26–1.73 s 6 段圆头白色笔画逐笔绘制（顺序与参考视频一致，几何 IoU≈0.92，线宽 0.066L，带青晕、笔尖光点与尾迹）；0.38 s 起 64 道青/粉/白拖尾流光自外向内螺旋划过，全程 70 枚冲击火花于 0.04 / 1.70 / 1.98 s 三拍爆发；0.34–2.20 s 46 个代码字符带轨迹向 Logo 汇聚淡出；0.38–3.85 s 30 个代码字符沿椭圆轨道环绕（透视景深、闪烁、轨道拖尾）；1.44–2.10 s 轨道环 330° 扫描 + 卫星点；1.64–2.26 s 霓虹粉高光沿笔画扫过；1.70 s 青/粉冲击波扩散环 + 30 条冲击射线，1.98 s 第二道冲击波环 + 18 条射线；1.70 s 与 1.98 s 触发 RGB 色散故障（青/粉错位残影 + 白色亮框）与前景扫描条故障闪烁；1.78–2.30 s Logo 按压缩放 0.94→1.055→1.0 + Bloom 闪光；1.92–2.72 s「JIA HAO」逐字显现，1.98 s 起以 BackOut 回弹猛砸定格（0.52→1.0 + 下划霓虹斜线 + 青/粉 RGB 残影）；2.45–2.97 s 白色扫光横掠字标，左侧叠加甩镜拖影光带；2.50 s 副标题、2.55 s 渐变分隔线；3.5 s 起上下电影黑边收拢，3.64–3.84 s 退场白闪切出；底部 INITIALIZING SYSTEM 进度条随进度到 100%。配色：曜石黑 #04070B + 暗角 + 白笔画 + 电光青 #22D3EE / 紫 #8B5CF6 / 霓虹粉 #FF6EC8 / 荧光绿 #34D399；1.86 s 触发一次合成和弦音效（受系统静音控制）。精修增强（时长/轮廓/文案/既有特效不变）：精密 HUD 刻度环（0.94L 主环 60 条刻度每 6° 一刻每 30° 加长、4.2°/s 旋转，外圈 1.38L 反向细环）；每 6 颗尘埃 1 颗升级十字星芒（低配自动跳过）；LogoLock/WordSlam/ExitCut 三拍叠加霓虹粉能量锁边；2.86–3.36 s 二次冷青扫光自右向左回扫；LogoLock/WordSlam 叠加纵向镜头光轴；冲击波内圈回声细环；字标逐字回弹落点白色闪击（p≈0.58）；字标底部青紫落地辉光 + 2.98–3.44 s 第二道冷青镜面回扫；白闪叠加径向渐变光晕（保留原 0.92/0.68/0.46/0.30 亮度）。" />
+                </TextBlock>
+                <TextBlock Style="{StaticResource SpecRow}">
+                  <Run Text="尺寸与响应：Logo 笔画框边长 L = clamp(屏幕短边×0.30, 230, 380) px（1920×1080 约 324 px，线宽约 21 px、圆头圆角）；「JIA HAO」字号 = clamp(L×0.34, 58, 118) px（1920×1080 约 110 px）；轨道环半径 0.66L；进度条宽 280 px；整体居中于屏幕 41% 高度。流程（顺序为 手机启动页 → 霓虹 Logo 动画）：应用启动即在后台解压并异步播放默认背景音乐 → 显示「Jiahao OS」手机启动页 2.45 s（此时不构建主界面，低内存低负载）→ 自然结束时 Boot 保持不透明在底层，Splash 以 Opacity 0→1、0.62 s QuadraticEaseInOut 交叉淡入覆盖并同步启动 3.45 s Logo 动画时间轴（无硬切/黑场/露桌面），淡入完成再关闭 Boot → Logo 动画自然结束才构建主界面，随后 Splash 0.39 s 淡出，同时主界面 RootGrid 0.43 s 内透明度 0→1、缩放 1.035→1 → 转场后非阻塞回收缓存并收缩工作集 → 进入全屏主界面；任一段点击/空格/Esc 跳过：当前最上层窗口从实际透明度 0.39 s 柔和淡出、主界面同步淡入直入主界面；--no-boot 跳过启动页从 Logo 动画开始，--no-splash 直入主界面，--no-bgm 禁用开机自动播放；--low-spec 强制低配帧率模式，--safe-mode / --software-render 走应急路径。" />
+                </TextBlock>
+
+                <TextBlock Text="九·二、默认成片方案：赛博故障风暴 Logo 静音视频（5.10 s，与原版开机页双风格串联）" Style="{StaticResource SpecTitle}"/>
+                <TextBlock Style="{StaticResource SpecRow}">
+                  <Run Text="设计目标与规格："/><Run Text="旧电脑无法流畅实时渲染复杂 Logo 特效 → 仅把第二段 Logo 动画在本机 2560×1440 超采样离线逐帧渲染（tools/IntroVideo，30fps、153 帧）并导出 1920×1080 30fps 单文件 MP4 内嵌资源；assets/intro.mp4 约 11.1MB：H.264 Main@4.0、yuv420p、CRF18 + 上限 16 Mbps（实测约 17.4 Mbps）、153 帧 = 5.100 s、-an 无音轨（ffprobe 仅 1 条 video 流），运行期旧电脑只做标准 H.264 解码。第一段原版精修开机页保留实时 WPF 与清冷极光风格，两段不雷同。" />
+                </TextBlock>
+                <TextBlock Style="{StaticResource SpecRow}">
+                  <Run Text="分镜与剪辑节拍（5.10 s，切点每 0.58 s 一拍，仅画面节奏设计，不依赖背景音乐进度）："/><Run Text="0.00–0.06 s 切场白闪/故障脉冲；0.06–1.08 s Logo 6 段笔画逐笔绘制（电流拖尾、笔尖光晕、聚拢代码字符、旋转 HUD 刻度环）；1.16 s 锁定：冲击波/36 射线、粉紫霓虹锁边、RGB 色散/故障切片、宽银幕耀斑/纵向光轴、旋转环扫描；1.76–2.32 s「JIA HAO」逐字 BackOut 猛砸（落地白闪/底部辉光/渐变蓝→紫→粉）；2.32 s 重拍；2.90 s 故障风暴（RGB 残影/切片克隆/扫描条/火花），3.02–3.50 s 冷青镜面回扫；4.06 s 终章切场（白闪/缩放脉冲/冲击波），4.64 s 终章定格（Logo+JIA HAO+副标题+「天冷加衣,寂寞加哥」+ CYBER STORM EDITION），4.92–5.10 s 故障收拢淡出至黑并由主界面 0.43 s 渐入；全程底部进度条 0→100%、左上/左下/右下 HUD 微标签。" />
+                </TextBlock>
+                <TextBlock Style="{StaticResource SpecRow}">
+                  <Run Text="播放、衔接与内存优化（防自动退出最终版）："/><Run Text="IntroVideoService 用 128KB 缓冲把内嵌静音 MP4 流式解压到 %TEMP%\JiaohaoOS\intro_cyberstorm_logo_v3.mp4（先查 11,106,537 字节同长缓存命中即直接返回、不再打开资源流；清理旧 v1/v2/v4；不整段入内存）；IntroVideoWindow 以 MediaElement（LoadedBehavior=Manual、静音）流式解码，视频期间不建主界面；原版 Boot 自然结束后预创建视频窗口 Opacity=0，首帧打开触发 Opened：视频 0.62 s 淡入覆盖 Boot，淡入完成关闭 Boot 并仅做轻量非阻塞 GC（不在播放中硬 Trim 以免缺页抖动）。**转场防退出**：视频自然播完不再先关闭窗口——ReleaseMediaKeepWindow 释放媒体栈但保留黑色遮罩窗 → 静态态非阻塞 GC+Trim 预回收 → BeginRevealMain(video) 主界面在遮罩下显示并由黑 0.43 s 渐入 → 遮罩 0.39 s 淡出结束、主界面完全可见后才 cover.Close() → 610 ms 稳定计时器才清除 intro.lock 并切换 ShutdownMode=OnMainWindowClose；全程保持至少一个可见窗口，已消除空窗期自动退出；冷缓存峰值 222 MB / 热缓存 211 MB（默认带背景音乐 243 MB、低配 212 MB）（压缩版 296–303 MB），主窗 8.6–8.7 s 出现、稳定 101–114 MB。跳过时冻结当前帧作遮罩 0.39 s 淡出；失败时先显示原版 Splash 再关闭失败窗口。背景音乐由 MusicService 全程连续播放，不因视频重开/切歌/定位。关闭单文件压缩发布 exe 约 164 MB（156 MiB）；低配判定扩至 ≤2 核 / ≤8.5 GB 内存（覆盖核显 8GB 设备）/ RenderTier&lt;2；打开超时 8 s、MediaFailed、准备失败回退原版 SplashCanvas 实时 Logo 动画（音乐继续）；--no-boot 直接播放视频；--classic-intro/--no-video 原版流程。" />
+                </TextBlock>
+                <TextBlock Text="九·三、独立掌纹登录界面（默认开场第零段 · 5.00 s 离线成片 · 触摸进入）" Style="{StaticResource SpecTitle}"/>
+                <TextBlock Style="{StaticResource SpecRow}">
+                  <Run Text="设计与白板布局："/><Run Text="独立过渡页，位于原版开机页之前；与 Logo 页同样采用「本机离线渲染成片 + 运行期仅标准 H.264 解码」方式，旧电脑无实时绘制负担。针对学校鸿合白板大屏优化：主验证区整体缩至 0.76× 置于左侧（中心 636,470，左手掌 + 扫描环完整不压边）；右侧新增手掌尺寸的紧凑验证点（中心 1436,466，0.37× 迷你手掌 + 同心纹 + 掌纹线 + 呼吸环/刻度环，标注「掌纹验证点 / TOUCH VERIFICATION POINT」）；主区与验证点之间以虚线数据流 + 双箭头连接，数据光点自左向右流动，验证通过时右侧验证点同步点亮并爆发小火花。界面内不显示任何「触摸屏幕任意区域」提示文案。" />
+                </TextBlock>
+                <TextBlock Style="{StaticResource SpecRow}">
+                  <Run Text="成片规格与粒子特效："/><Run Text="tools/IntroVideo 的 PalmRenderer（--palm 模式）在 2560×1440 超采样逐帧渲染 150 帧（5.00 s @30fps）后 lanczos 缩放导出 assets/palm.mp4（约 10.7MB / 11,262,122 字节；1920×1080、H.264 Main@4.0、yuv420p、CRF18，实测约 18.0Mbps（Main@4.0 上限 20Mbps）、-an 无音轨、+faststart）。画面：深蓝冷青底 + 青/紫/薄荷三团体积光晕 + 3 条流动极光幕帘 + 7 道斜向流光；手掌轮廓/掌丘脊线/4 条掌纹（感情线、智慧线、生命线、事业线）逐条生长；300 枚螺旋汇聚粒子（掌纹沿线更密并带拖尾）、150 颗上浮浮尘、80 枚带光晕拖尾的上升余烬（60% 环绕主区与侧边验证点）、28 枚闪烁十字星芒（1/3 带四角斜向光芒与径向柔光）、20 团柔焦光斑、34 颗环绕星屑、90 枚分拍冲击火花；16 道旋转体积光束在掌后缓慢旋转并随扫描/验证增亮；主验证区周期性双色扩散能量涟漪；1.05–2.20 s 与 2.45–3.55 s 两轮扫描带/扫描线 + 两侧刻度亮点；3.68 s 验证闪白 + 缩放脉冲 + 双扩散环 + 112 枚验证火花 + 右侧验证点脉冲与 38 枚小火花；标题「掌纹认证 / PALM BIOMETRIC AUTHENTICATION」+ 扫光；状态机 INITIALIZING → HAND DETECTED → SCANNING PALM RIDGE PATTERN … → CROSS-CHECKING → VERIFYING IDENTITY … → IDENTITY VERIFIED · MATCH 99.97% · ACCESS GRANTED（对勾徽标）；左侧 4 行读数（BIOMETRIC SCAN / RIDGE MAP / DEPTH LAYER / ENCRYPTION）、右侧 4 行节点读数与 HUD 角标/刻度。" />
+                </TextBlock>
+                <TextBlock Style="{StaticResource SpecRow}">
+                  <Run Text="播放、交互衔接与兜底："/><Run Text="PalmVideoService 以 128KB 缓冲把内嵌 MP4 流式解压到 %TEMP%\JiaohaoOS\palm_login_v1.mp4（11,262,122 字节缓存命中直接播放，不整段入内存）；PalmVideoWindow 以静音 MediaElement（LoadedBehavior=Manual、Volume=0）流式解码；播完定格在最终已验证画面，不自动跳转。WPF 对齐浮层（1920×1080 Viewbox）：右侧验证点外/内双层呼吸光环 + 24 枚漂浮光粒 + 6 枚旋转闪烁十字星芒（纯声明式 Storyboard 动画，叠加于成片之上）。触摸/点击屏幕任意区域（或 Space/Enter/Esc）即确认：暂停解码 → 原版开机页在其上方 0.62 s 淡入（开机页前 680 ms 忽略跳过输入，避免同一次点击/触摸抬起误跳过）→ 淡入完成关闭掌纹窗 → Boot → Logo 视频 → 主界面；--no-boot 时掌纹窗直接交叉衔接 Logo 视频或经典 Splash；--no-palm 跳过掌纹页恢复旧流程；解码失败/加载超时保留深蓝渐变 + WPF 光粒/光环，触摸仍可进入；背景音乐自启动即连续播放，不因掌纹页暂停/重开。实测（非压缩成品 --no-bgm 2560×1600@150%）：掌纹页工作集约 97–217MB，交叉淡入峰值 231MB，触摸后约 8.1–8.6 s 主窗稳定约 113MB；intro.lock 正常清除、app-error.log 无记录。" />
+                </TextBlock>
+                <TextBlock Text="九·四、v2.2 启动修复、掌纹解锁流程、性能优化与新增交互（股票登录 / 灵动岛 / 扫盘 CMD 回车确认）" Style="{StaticResource SpecTitle}"/>
+                <TextBlock Style="{StaticResource SpecRow}">
+                  <Run Text="三段全离线成片开场（旧电脑只解码不实时渲染；完整播放不可跳过）："/><Run Text="⓪ 掌纹登录：待机锁定帧 assets/palm_idle.png（1920×1080 静态图，零视频解码）→ 按下后才播识别成片 assets/palm.mp4（约 5.74MB / 6,020,299 字节，1920×1080 H.264 Main@4.0、约 9.6Mbps、每 0.5s 关键帧、无音轨）→ ① 开机成片 assets/boot.mp4（2.467s / 74 帧 / 1920×1080 30fps / H.264 Main@4.0 / 约 1.0MB / 1,017,987 字节，由同一份 BootCanvas 以 2560×1440 离线逐帧录制）→ ② Logo 成片 assets/intro.mp4（5.10s）→ 主界面。BootWindow / IntroVideoWindow / SplashWindow 已移除点击、空格、Esc 跳过逻辑，BootCanvas 与 SplashCanvas 底部提示改为「AUTO BOOT · PLEASE WAIT」「SECURE LOGO SEQUENCE · PLEASE WAIT」，确保两段动画完整播放后才进入主界面；残留的 intro.lock 不再跳过开场或强制软件渲染（仅手动 --safe-mode 跳过）；成片解码失败/超时回退实时 BootCanvas / SplashCanvas 且仍完整播放。" />
+                </TextBlock>
+                <TextBlock Style="{StaticResource SpecRow}">
+                  <Run Text="掌纹解锁逻辑修正（按下开始识别，验证通过才解锁）："/><Run Text="修正原「按下即跳过」的行为：启动后停留在待机锁定帧，不自动识别、不自动进入下一段（界面无“触摸屏幕任意区域”提示文案）；用户按下/触摸屏幕任意区域（或按 Space / Enter）才开始掌纹识别——PalmVideoWindow 打开识别成片并从与待机帧同一时刻 0.95s 起播，依次扫描掌纹两轮 → 交叉比对 → 验证闪白通过并定格「IDENTITY VERIFIED · ACCESS GRANTED」约 0.52s 后自动触发 Verified，主机才交叉淡入开机成片。识别/验证期间忽略一切点击与按键（不可跳过）；成片缺失或解码失败走约 2.2s 兜底验证计时后通过，不直接跳过也不卡死。背景音乐自应用启动即由 MusicService 连续播放《嘉豪の小曲完整版》，掌纹待机与解锁识别阶段均已在播放。" />
+                </TextBlock>
+                <TextBlock Style="{StaticResource SpecRow}">
+                  <Run Text="性能优化（旧机/核显降低卡顿）："/><Run Text="① 掌纹待机零视频解码（静态图）；识别开始后收起 WPF 待机粒子层（待机仅 10 枚光粒 + 2 枚星芒 + 2 层呼吸光环），粒子与扫描特效全部由 H.264 成片承载；② 掌纹成片码率由 18Mbps 降至 9.6Mbps 并保持 0.5s 关键帧，降低解码带宽与内存占用；③ 原版实时 WPF 开机动画改为极小的 boot.mp4 视频播放（约 3.3Mbps），避免旧机实时绘制复杂极光/光束/雪花卡顿；④ 代码雨字形由逐帧数百次 FormattedText 绘制改为按设备 DPI 预渲染的字形精灵位图，每帧仅 DrawImage；⑤ 鼠标/触控移动事件节流至 33ms；⑥ 合成器/代码雨仍保持低优先级定时器与自适应让帧；⑦ 掌纹待机期间后台预热开机成片与 Logo 成片缓存（只落盘、不打开媒体管线，缓存命中仅做长度校验），消除解锁后转场临时解压造成的首帧等待与卡顿。" />
+                </TextBlock>
+                <TextBlock Style="{StaticResource SpecRow}">
+                  <Run Text="股票登录与灵动岛："/><Run Text="切换到「股票行情」视图即自动弹出登录弹层（已登录后可用页头「切换账户」再次打开）；标题「股票账户登录 / STOCK TERMINAL · ACCOUNT LOGIN」，界面不使用“模拟登录”字样，登录框下方不显示小字提示；账户名与密码均不校验，输入任意内容或留空，按回车或点击「登 录」即可登录成功。登录后页头状态变为「● 已登录：xxx」，同时屏幕顶部居中弹出胶囊灵动岛显示「xxx 账户登录成功」（xxx 为输入账户名，留空默认「嘉豪」；对勾圆标 + 薄荷描边，缩放 0.72→1 + 上滑 32px + 淡入 320ms，停留 3.6s 后 260ms 淡出上移收起；ZIndex 90 不拦截点击）。" />
+                </TextBlock>
+                <TextBlock Style="{StaticResource SpecRow}">
+                  <Run Text="扫盘 CMD 回车确认："/><Run Text="点击「▶ 开始扫描 (F5)」或按 F5 时不再直接扫描：先弹出 CMD 确认窗口（Windows Terminal/conhost，标题 JIAOHAO OS DISK SCAN :: X: [WAIT ENTER]，120×30 置顶定位右侧），显示「ANY INPUT IS IGNORED | PRESS ENTER TO START SCAN」。窗口不校验输入内容：直接回车或输入任意内容后回车即写入回车标记并通知主界面开始扫描，同一 CMD 窗口随即切为 [LIVE TRAVERSAL] 执行 dir /s /a-d /-c 目录遍历；主界面从「等待 CMD 回车启动扫描」→「正在扫描 / CMD 运行中」→「扫描完成」并沿用延迟自动关闭策略。直接关闭 CMD 不按回车则提示「已关闭 CMD 确认窗口 · 扫描未启动」并恢复可重试；等待期间可点取消扫描。" />
+                </TextBlock>
+                <TextBlock Style="{StaticResource SpecRow}">
+                  <Run Text="MVP 视频更新与实测："/><Run Text="assets/mvp.mp4 替换为用户最新提供的《梦的翅膀》原文件（8,392,724 字节，1280×720 横屏、30fps、22.85s、H.264 Constrained Baseline + AAC-LC），MvpVideoService 缓存升级 mvp_dream_wings_v2.mp4（8,392,724 字节）并清理旧 v1，MvpVideoWindow 以 Stretch=Uniform 自适应播放，进度/暂停/重播/±5s/Esc/音乐暂停恢复逻辑不变；实测播放进度显示 00:03 / 00:22。完整流程实测（非压缩成品 178,991,954 字节，2560×1600@150%，--no-bgm）：掌纹待机约 134MB，识别约 192–213MB，开机成片约 213–233MB，Logo 峰值约 236MB；点击/按键不会跳过开机成片与 Logo 成片；股票登录自动弹出且灵动岛显示「CaiXuKun 账户登录成功」；扫盘先弹出 CMD 确认窗口，按回车后 flag 写入、窗口切 [LIVE TRAVERSAL]、主界面开始扫描；intro.lock 正常清除、app-error.log 无记录。" />
+                </TextBlock>
+                <TextBlock Text="十、手机开机风格启动页（Jiahao OS Boot，第一段，原版保留 + 视觉精修）与环绕星尘粒子" Style="{StaticResource SpecTitle}"/>
+                <TextBlock Style="{StaticResource SpecRow}">
+                  <Run Text="原版开机页保留并做高级感精修（第一段，2.45 s，与第二段赛博故障风暴 Logo 视频明确区分，不采用霓虹/代码/故障元素）：深蓝极光渐变底（#081322→#010408）+ 三团漂移极光 + 三条流动极光缎带 + 两条极光幕帘 + 14 道冷白体积光束（缓慢旋转、呼吸明暗）；Logo 加大至宽 0.118×短边（86–144 px）纯白珠光渐变笔画（白→冰白→冰蓝→白）+ 细亮芯 + 冷白外晕/背后呼吸光晕 + 下方地平线冷光；0.52–1.16 s 一道冰蓝镜面高光沿大 W→大 Λ 笔画流动（拖尾 + 笔尖光晕）；Logo 四角星芒随节拍闪烁；2 道环绕轨道光弧（旋转 + 卫星光点）；8 枚六角冰晶雪花自转上浮；2 道克制流星斜掠；「Jiahao OS」标题加大至 0.050×短边（38–64 px）光带擦写 + 擦写光边星芒/柔光 + 落定镜面扫光（0.88–1.34 s）+ 下方冰蓝细线展开与中心柔光；进度条宽 0.32×短边（260–440 px）、12 格细刻度、端点微光、流光带、头端脉冲细环与十字星芒（0.20–2.02 s 0→100%）；底部大字「天冷加衣,寂寞加哥」加大至 0.024×短边（20–34 px、近白 #F2F9FF、逐字 0.28em 字距、淡入上浮、逐字微光、柔光底、两侧渐隐细线）；0.60–1.15 s 全屏斜向玻璃反光柔和扫过（无硬边）；2.06 s 冷白涟漪 + 第二道细涟漪 + 中心柔光闪 + 20 枚带光晕火花；顶部「J I A H A O  O S · S E C U R E  B O O T」微标签与四角细角标、底部「LOCAL ENGINE · NO NETWORK」「CLICK / SPACE / ESC · SKIP」微字；星尘 46 颗（近景冰晶十字星线）、环绕十字星芒 16 颗与前景柔焦光斑。低配/慢帧：粒子与雪花自动减半（step=2 / _quality 0.62），帧间隔 >58 ms 放宽至 45 ms。" />
+                </TextBlock>
+                <TextBlock Style="{StaticResource SpecRow}">
+                  <Run Text="环绕代码粒子（仅用于霓虹 Logo 动画阶段）：新增 30 个代码字符（01/0x/FF/JIA/HAO/OS/SYNC/EXEC/NTFS 等）沿椭圆轨道（半径 0.64–1.22L、纵向 0.74 压缩）围绕 Logo 持续动态飘动，带透视景深（前亮后暗）、闪烁与轨道拖尾，0.38 s 淡入、2.55 s 后减弱 50%；与 46 个向 Logo 汇聚的漂浮代码、64 道流光、70 枚冲击火花、12 个背景漂移字符叠加形成多层粒子氛围。低配/帧率自适应：帧间隔 >58 ms 时粒子与流光数量减半（_quality 0.62），不影响时长与版式。跳过规则：启动页或 Logo 动画任一段点击/空格/Esc 直接进入主界面；--no-boot 跳过启动页直接从霓虹 Logo 动画开始；--no-splash 直入主界面；--no-skip 仅用于截图自检。" />
+                </TextBlock>
+
+                <TextBlock Text="十一、低配置兼容、稳定性优化与验证标准" Style="{StaticResource SpecTitle}"/>
+                <TextBlock Style="{StaticResource SpecRow}">
+                  <Run Text="优化模块与改动：" /><Run Text="① App 启动流程：开场不再预构建 MainWindow，主界面延后至开场结束构建；音频改为后台解压 + UI 线程异步 MediaPlayer.Open，MediaPlayer 惰性创建；低配自动判定扩展为 ≤2 核 / ≤8.5 GB 内存（覆盖核显 8GB 设备） / WPF 渲染层级 &lt;2（老旧核显、虚拟显卡、远程桌面）/ --low-spec / 环境变量；② BootCanvas / SplashCanvas：CompositionTarget.Rendering（可达 60 Hz）替换为 DispatcherPriority.Background 33 ms 定时器（≤30 FPS，低配 41 ms ≈24 FPS；帧间隔 >58 ms 自动减半粒子并放宽到 45 ms），时间轴仍由 Stopwatch 精确驱动，视觉/时长不变；Splash 已完成笔画与两次扫光复用整笔冻结几何 + 单次缩放变换、落定字标走无变换快路径，Boot/Splash 进度、画笔、画刷缓存且零逐帧文本分配；③ 代码雨：密度「关」在装逼模式下也彻底停绘（修复原 flex 覆盖问题）；最小化/不可见暂停；字形缓存首次按真实 DPI 只构建一次；低配 50 ms/20 FPS，绘制耗时 EMA 超 13 ms 自动让到 50/66 ms；④ 合成器频谱：低配 50 ms/20 FPS，最小化自动暂停；⑤ 音乐服务：MediaPlayer 惰性创建、未启用音乐不加载媒体栈；⑥ 系统采样：进程数改用 GetPerformanceInfo（零分配，避免每秒枚举进程）、网卡列表缓存 30 s、CPU 频率缓冲区复用、当前进程对象复用；扫盘页性能采样器同样缓存网卡；⑦ 主窗口：>155 MB 起每 12 秒非阻塞 GC(1)+收缩工作集，>200 MB 额外降代码雨密度，最小化时暂停采样并主动回收/收缩；盘符枚举移入线程池，系统音量绑定延后到首帧后台，硬件/股票/工具视图懒加载；移除阻塞式 compacting GC 与阻塞式 ReleaseSplashMemory；⑧ DriveInfoService 仅枚举本地固定盘并逐盘容错；CmdScanner 恢复系统默认 120×30 控制台尺寸；⑨ 开场转场防自动退出：自然播完释放媒体栈保留黑色遮罩窗 → 静态预回收 → 主界面在遮罩下显示淡入 → 遮罩淡出结束主界面可见后才关闭遮罩窗 → 610 ms 稳定后才清 intro.lock 并切 ShutdownMode；失败路径先显示原版 Splash 再关闭失败窗；转场期间异常退出保留标记供下次安全模式自愈。" /></TextBlock>
+                <TextBlock Style="{StaticResource SpecRow}">
+                  <Run Text="关键约束：" /><Run Text="视觉与功能不回退（含开场动画、环绕代码粒子、双曲目音乐、美股 K 线、CMD 扫描、装逼模式、右侧性能监控）；零第三方库、单文件自包含、零网络；低配模式仅降低帧间隔、粒子减半与自适应让帧，不删除任何功能或特效层；压缩/修改仅在主界面转场后的后台或低优先级定时器执行，不在开场与扫描关键路径做阻塞式 GC/压缩回收；应急路径仅在手动 --safe-mode/--software-render 或检测到上次开场崩溃标记 intro.lock 时启用；开场成功显示主界面即删除标记，进程异常中断标记保留供下次自愈。" /></TextBlock>
+                <TextBlock Style="{StaticResource SpecRow}">
+                  <Run Text="可验证标准：" /><Run Text="① --low-spec 启动三阶段画面正常、进程存活；常规开场 ≤30 FPS、低配 ≤24 FPS、主界面稳定 18–21 FPS（软件渲染）；② 开场峰值工作集 ≤320 MB：非压缩自包含成品实测冷缓存 222MB / 热缓存 211MB（默认带音乐 243MB、低配 212MB）（压缩版 296–303MB），开发构建 214MB；主界面稳定 ≤120 MB（实测 101–114 MB，较优化前约 190 MB 降低约 45%），最小化约 37 MB；整机稳态 CPU ≤单核 20%（默认约 14.4%，低配约 13.5%，关代码雨约 3.3%）；--no-splash 冷启动主窗约 0.6 s；③ 开场无阻塞 GC/Trim，原版 Boot 精修后视觉层次更丰富、与原版流程时长一致；④ 开场托管异常自动跳过进入主界面不退出，app-error.log 记录；⑤ intro.lock 自愈（3 s 内安全模式进主界面并删标记，再启动恢复）；⑥ --software-render / --safe-mode 下六大模块与音乐完整；⑦ CMD 120×30 置顶与统计不变；⑧ 右侧性能监控四项曲线/1Hz 后台采样，不同分辨率不重叠不裁切、与合成器上下错开；⑨ 最小化暂停动效/采样并收缩，恢复续播；低配/核显（RenderTier &lt;2）自动低配；⑩ 混合开场：掌纹登录页（5.00 s 离线成片，播完定格，触摸任意区域确认，无触摸提示文案）→ 原版精修 Boot 2.45 s → 0.62 s 淡入静音赛博 Logo 视频 5.10 s → 主界面；掌纹页峰值 231 MB（--no-bgm，含掌纹页 108–197 MB），触摸后主窗约 8.1–8.6 s 出现，--no-palm 时实测主窗 8.62–8.74 s 出现、非压缩成品峰值冷 222 MB / 热 211 MB（默认带音乐 243 MB、低配 212 MB）、转场后稳定 101–114 MB；背景音乐全程连续《嘉豪の小曲完整版》不切歌/不定位高潮（合成器时间与 PLAYING 连续），ffprobe 成片仅 1 条 video 流；Boot 与 Logo 两段风格明显不同；⑪ 跳过与兜底/防自动退出：5 次完整启动（含默认带音乐与 --low-spec）主窗均 8.62–8.74 s 出现并稳定存活（黑色遮罩 0.39 s 淡出衔接主界面 0.43 s 淡入）、intro.lock 延后至主窗稳定约 0.61 s 才清除；Boot/视频点击直入/冻结；--no-boot ~6.3 s；损坏缓存回退原版 Splash ~7.5 s；--classic-intro ~7.1 s；--low-spec（含 ≤8.5GB 8GB 核显机自动命中）存活；⑫ MVP 结算：按钮固定于合成器正上方且不遮挡右侧监控，点击隐藏主窗模态播放最新版《梦的翅膀》1280×720 22.85s 原样内嵌 MV，带进度拖动/暂停/重播/±5s/Esc，播放自动暂停背景音乐、关闭恢复（原曲进度连续、PLAYING），模态整进程约 55–180 MB、关闭回主窗约 113 MB，解码失败提示不崩溃。" /></TextBlock>
+              </StackPanel>
+            </ScrollViewer>
+
+            <TextBlock Grid.Row="2" Text="快捷键：Esc 关闭弹层/退出全屏 · F11 切换全屏 · F5 开始扫描（先弹出 CMD 回车确认）；启动动画与 Logo/掌纹动画均为离线成片完整播放"
+                       Style="{StaticResource Caption}" Margin="0,12,0,0"/>
+          </Grid>
+        </Border>
+      </Border>
+    </Grid>
+  </Grid>
+</Window>

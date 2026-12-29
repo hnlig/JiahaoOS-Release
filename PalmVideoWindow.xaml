@@ -1,0 +1,111 @@
+<Window x:Class="JiaohaoOS.PalmVideoWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Jiahao OS"
+        WindowStyle="None" ResizeMode="NoResize" WindowState="Maximized"
+        ShowInTaskbar="False" Topmost="True"
+        Background="#040A16" AllowsTransparency="False"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        PreviewMouseDown="OnPointerDown" TouchDown="OnTouchDown" PreviewKeyDown="OnPreviewKeyDown"
+        Closed="OnWindowClosed">
+  <Grid>
+    <Grid.Background>
+      <LinearGradientBrush StartPoint="0,0" EndPoint="0.4,1">
+        <GradientStop Color="#FF040A16" Offset="0"/>
+        <GradientStop Color="#FF061426" Offset="0.55"/>
+        <GradientStop Color="#FF02050B" Offset="1"/>
+      </LinearGradientBrush>
+    </Grid.Background>
+
+    <!-- 待机锁定帧：静态渲染图（1920×1080，手掌已就绪 + 等待掌纹验证），待机期间零视频解码 -->
+    <Image x:Name="IdleImage" Stretch="Uniform" Source="pack://application:,,,/assets/palm_idle.png" IsHitTestVisible="False"/>
+
+    <!-- 掌纹识别成片（按下任意区域后才打开媒体管线并从 0.95s 起播：扫描 → 交叉比对 → 验证通过） -->
+    <MediaElement x:Name="Player" Stretch="Uniform" LoadedBehavior="Manual" UnloadedBehavior="Manual"
+                  ScrubbingEnabled="False" IsMuted="True" Volume="0" Opacity="0" Visibility="Visible"
+                  MediaOpened="OnMediaOpened" MediaEnded="OnMediaEnded" MediaFailed="OnMediaFailed"/>
+
+    <!-- 与 16:9 画面严格对齐的轻量特效浮层：待机粒子/星芒（识别开始后收起）+ 验证点呼吸光环 -->
+    <Viewbox Stretch="Uniform" IsHitTestVisible="False">
+      <Canvas Width="1920" Height="1080" ClipToBounds="True">
+        <Canvas.Triggers>
+          <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+            <BeginStoryboard>
+              <Storyboard RepeatBehavior="Forever">
+                <DoubleAnimation Storyboard.TargetName="RingOuter" Storyboard.TargetProperty="Opacity" From="0.78" To="0" Duration="0:0:1.8" RepeatBehavior="Forever"/>
+                <DoubleAnimation Storyboard.TargetName="RingOuterScale" Storyboard.TargetProperty="ScaleX" From="0.94" To="1.22" Duration="0:0:1.8" RepeatBehavior="Forever"/>
+                <DoubleAnimation Storyboard.TargetName="RingOuterScale" Storyboard.TargetProperty="ScaleY" From="0.94" To="1.22" Duration="0:0:1.8" RepeatBehavior="Forever"/>
+                <DoubleAnimation Storyboard.TargetName="RingInner" Storyboard.TargetProperty="Opacity" From="0.62" To="0" Duration="0:0:1.8" BeginTime="0:0:0.9" RepeatBehavior="Forever"/>
+                <DoubleAnimation Storyboard.TargetName="RingInnerScale" Storyboard.TargetProperty="ScaleX" From="0.94" To="1.20" Duration="0:0:1.8" BeginTime="0:0:0.9" RepeatBehavior="Forever"/>
+                <DoubleAnimation Storyboard.TargetName="RingInnerScale" Storyboard.TargetProperty="ScaleY" From="0.94" To="1.20" Duration="0:0:1.8" BeginTime="0:0:0.9" RepeatBehavior="Forever"/>
+                <DoubleAnimation Storyboard.TargetName="FxO0" Storyboard.TargetProperty="Opacity" From="0" To="0.62" Duration="0:0:2.16" BeginTime="0:0:1.22" AutoReverse="True" RepeatBehavior="Forever"/>
+                <DoubleAnimation Storyboard.TargetName="FxO1" Storyboard.TargetProperty="Opacity" From="0" To="0.76" Duration="0:0:1.68" BeginTime="0:0:0.1" AutoReverse="True" RepeatBehavior="Forever"/>
+                <DoubleAnimation Storyboard.TargetName="FxO2" Storyboard.TargetProperty="Opacity" From="0" To="0.82" Duration="0:0:2.48" BeginTime="0:0:1.44" AutoReverse="True" RepeatBehavior="Forever"/>
+                <DoubleAnimation Storyboard.TargetName="FxO3" Storyboard.TargetProperty="Opacity" From="0" To="0.79" Duration="0:0:2.03" BeginTime="0:0:0.8" AutoReverse="True" RepeatBehavior="Forever"/>
+                <DoubleAnimation Storyboard.TargetName="FxO4" Storyboard.TargetProperty="Opacity" From="0" To="0.59" Duration="0:0:2.26" BeginTime="0:0:0.69" AutoReverse="True" RepeatBehavior="Forever"/>
+                <DoubleAnimation Storyboard.TargetName="FxO5" Storyboard.TargetProperty="Opacity" From="0" To="0.81" Duration="0:0:1.88" BeginTime="0:0:0.26" AutoReverse="True" RepeatBehavior="Forever"/>
+                <DoubleAnimation Storyboard.TargetName="FxO6" Storyboard.TargetProperty="Opacity" From="0" To="0.86" Duration="0:0:2.6" BeginTime="0:0:1.23" AutoReverse="True" RepeatBehavior="Forever"/>
+                <DoubleAnimation Storyboard.TargetName="FxO7" Storyboard.TargetProperty="Opacity" From="0" To="0.88" Duration="0:0:2.24" BeginTime="0:0:1.41" AutoReverse="True" RepeatBehavior="Forever"/>
+                <DoubleAnimation Storyboard.TargetName="FxO8" Storyboard.TargetProperty="Opacity" From="0" To="0.57" Duration="0:0:1.88" BeginTime="0:0:0.45" AutoReverse="True" RepeatBehavior="Forever"/>
+                <DoubleAnimation Storyboard.TargetName="FxO9" Storyboard.TargetProperty="Opacity" From="0" To="0.77" Duration="0:0:2.79" BeginTime="0:0:1.48" AutoReverse="True" RepeatBehavior="Forever"/>
+                <DoubleAnimation Storyboard.TargetName="GlP0" Storyboard.TargetProperty="Opacity" From="0.05" To="0.95" Duration="0:0:2.44" BeginTime="0:0:0.85" AutoReverse="True" RepeatBehavior="Forever"/>
+                <DoubleAnimation Storyboard.TargetName="GlS0" Storyboard.TargetProperty="ScaleX" From="0.56" To="1.33" Duration="0:0:2.44" BeginTime="0:0:0.85" AutoReverse="True" RepeatBehavior="Forever"/>
+                <DoubleAnimation Storyboard.TargetName="GlS0" Storyboard.TargetProperty="ScaleY" From="0.56" To="1.33" Duration="0:0:2.44" BeginTime="0:0:0.85" AutoReverse="True" RepeatBehavior="Forever"/>
+                <DoubleAnimation Storyboard.TargetName="GlR0" Storyboard.TargetProperty="Angle" From="0" To="90" Duration="0:0:2.44" BeginTime="0:0:0.85" AutoReverse="True" RepeatBehavior="Forever"/>
+                <DoubleAnimation Storyboard.TargetName="GlP1" Storyboard.TargetProperty="Opacity" From="0.05" To="0.95" Duration="0:0:2.04" BeginTime="0:0:0.2" AutoReverse="True" RepeatBehavior="Forever"/>
+                <DoubleAnimation Storyboard.TargetName="GlS1" Storyboard.TargetProperty="ScaleX" From="0.48" To="1.15" Duration="0:0:2.04" BeginTime="0:0:0.2" AutoReverse="True" RepeatBehavior="Forever"/>
+                <DoubleAnimation Storyboard.TargetName="GlS1" Storyboard.TargetProperty="ScaleY" From="0.48" To="1.15" Duration="0:0:2.04" BeginTime="0:0:0.2" AutoReverse="True" RepeatBehavior="Forever"/>
+                <DoubleAnimation Storyboard.TargetName="GlR1" Storyboard.TargetProperty="Angle" From="0" To="90" Duration="0:0:2.04" BeginTime="0:0:0.2" AutoReverse="True" RepeatBehavior="Forever"/>
+              </Storyboard>
+            </BeginStoryboard>
+          </EventTrigger>
+        </Canvas.Triggers>
+
+        <Canvas x:Name="IdleFxLayer" Width="1920" Height="1080">
+        <Ellipse x:Name="FxO0" Canvas.Left="715" Canvas.Top="590" Width="8.6" Height="8.6" Fill="#B8FF9EDB" Opacity="0"/>
+        <Ellipse x:Name="FxO1" Canvas.Left="696" Canvas.Top="664" Width="8.8" Height="8.8" Fill="#CC9FE8FF" Opacity="0"/>
+        <Ellipse x:Name="FxO2" Canvas.Left="1258" Canvas.Top="508" Width="8.0" Height="8.0" Fill="#B0C4B5FD" Opacity="0"/>
+        <Ellipse x:Name="FxO3" Canvas.Left="1345" Canvas.Top="492" Width="7.2" Height="7.2" Fill="#B8FF9EDB" Opacity="0"/>
+        <Ellipse x:Name="FxO4" Canvas.Left="1459" Canvas.Top="304" Width="5.0" Height="5.0" Fill="#B8FF9EDB" Opacity="0"/>
+        <Ellipse x:Name="FxO5" Canvas.Left="1371" Canvas.Top="499" Width="8.3" Height="8.3" Fill="#DDF4FBFF" Opacity="0"/>
+        <Ellipse x:Name="FxO6" Canvas.Left="785" Canvas.Top="288" Width="4.5" Height="4.5" Fill="#B8FF9EDB" Opacity="0"/>
+        <Ellipse x:Name="FxO7" Canvas.Left="448" Canvas.Top="700" Width="4.0" Height="4.0" Fill="#DDF4FBFF" Opacity="0"/>
+        <Ellipse x:Name="FxO8" Canvas.Left="312" Canvas.Top="354" Width="5.8" Height="5.8" Fill="#DDF4FBFF" Opacity="0"/>
+        <Ellipse x:Name="FxO9" Canvas.Left="1138" Canvas.Top="360" Width="7.0" Height="7.0" Fill="#B834D399" Opacity="0"/>
+        <Path x:Name="GlP0" Data="M 0,-11 L 2.4,-2.4 L 11,0 L 2.4,2.4 L 0,11 L -2.4,2.4 L -11,0 L -2.4,-2.4 Z"
+              Fill="#E6F4FBFF" Opacity="0" Canvas.Left="722" Canvas.Top="362" RenderTransformOrigin="0.5,0.5">
+          <Path.RenderTransform>
+            <TransformGroup>
+              <ScaleTransform x:Name="GlS0" ScaleX="1.11" ScaleY="1.11"/>
+              <RotateTransform x:Name="GlR0" Angle="0"/>
+            </TransformGroup>
+          </Path.RenderTransform>
+        </Path>
+        <Path x:Name="GlP1" Data="M 0,-11 L 2.4,-2.4 L 11,0 L 2.4,2.4 L 0,11 L -2.4,2.4 L -11,0 L -2.4,-2.4 Z"
+              Fill="#D89FE8FF" Opacity="0" Canvas.Left="1565" Canvas.Top="458" RenderTransformOrigin="0.5,0.5">
+          <Path.RenderTransform>
+            <TransformGroup>
+              <ScaleTransform x:Name="GlS1" ScaleX="0.96" ScaleY="0.96"/>
+              <RotateTransform x:Name="GlR1" Angle="0"/>
+            </TransformGroup>
+          </Path.RenderTransform>
+        </Path>
+        </Canvas>
+
+        <!-- 侧边紧凑验证点（设计坐标 1436,466）：外/内层呼吸触摸光环 -->
+        <Ellipse x:Name="RingOuter" Canvas.Left="1226" Canvas.Top="252" Width="420" Height="420"
+                 Stroke="#B022D3EE" StrokeThickness="2.0" Opacity="0.7" RenderTransformOrigin="0.5,0.5">
+          <Ellipse.RenderTransform>
+            <ScaleTransform x:Name="RingOuterScale" ScaleX="1" ScaleY="1"/>
+          </Ellipse.RenderTransform>
+        </Ellipse>
+        <Ellipse x:Name="RingInner" Canvas.Left="1246" Canvas.Top="272" Width="380" Height="380"
+                 Stroke="#8034D399" StrokeThickness="1.6" Opacity="0.55" RenderTransformOrigin="0.5,0.5">
+          <Ellipse.RenderTransform>
+            <ScaleTransform x:Name="RingInnerScale" ScaleX="1" ScaleY="1"/>
+          </Ellipse.RenderTransform>
+        </Ellipse>
+      </Canvas>
+    </Viewbox>
+  </Grid>
+</Window>

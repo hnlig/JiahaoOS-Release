@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="screen-orientation" content="landscape">
+  <meta name="theme-color" content="#060A10">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Jiahao OS Mobile</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="bgFx" aria-hidden="true"></canvas>
+
+  <!-- 灵动岛 -->
+  <div id="island" class="island" role="status" aria-live="polite">
+    <span class="island-ic">✓</span><span id="islandText">账户登录成功</span>
+  </div>
+
+  <!-- ============ 开场第 0 段：掌纹解锁（移动端原生 Canvas 竖屏版） ============ -->
+  <section id="stagePalm" class="stage" aria-label="掌纹解锁">
+    <canvas id="palmCanvas"></canvas>
+    <div class="palm-top">JIAHAO OS <span>//</span> PALM ACCESS</div>
+    <div class="palm-title">掌纹认证</div>
+    <div class="palm-sub">PALM BIOMETRIC AUTHENTICATION</div>
+    <div class="palm-status" id="palmStatus">等待掌纹验证 · AWAITING PALM VERIFY</div>
+    <div class="palm-foot"><span>LOCAL ENGINE</span><span>NO NETWORK</span></div>
+  </section>
+
+  <!-- ============ 开场第 1 段：开机动画成片（boot.mp4） ============ -->
+  <section id="stageBoot" class="stage hidden" aria-label="开机动画">
+    <video id="bootVideo" class="intro-video" src="assets/boot.mp4" muted playsinline preload="auto"></video>
+    <div class="stage-fallback" id="bootFallback"><div class="fb-logo">Jiahao OS</div><div class="fb-sub">SECURE BOOT</div></div>
+    <div class="stage-badge">JIAHAO OS · SECURE BOOT</div>
+  </section>
+
+  <!-- ============ 开场第 2 段：Logo 成片（intro.mp4） ============ -->
+  <section id="stageLogo" class="stage hidden" aria-label="Logo 动画">
+    <video id="logoVideo" class="intro-video" src="assets/intro.mp4" muted playsinline preload="auto"></video>
+    <div class="stage-fallback" id="logoFallback"><div class="fb-logo">JIAHAO OS</div><div class="fb-sub">CYBER STORM</div></div>
+    <div class="stage-badge">JIAHAO OS · CYBER STORM EDITION</div>
+  </section>
+
+  <!-- ============ 主界面 ============ -->
+  <div id="shell" class="shell hidden">
+    <header class="appbar">
+      <div class="brand">
+        <img src="assets/logo.png" alt="Jiahao OS">
+        <div>
+          <div class="brand-name">JIAOHAO OS</div>
+          <div class="brand-sub" id="pageSub">STORAGE ANALYZER</div>
+        </div>
+      </div>
+      <div class="appbar-actions">
+        <button id="btnFlex" class="chip accent" aria-label="装逼模式">✦ 装逼</button>
+        <button id="btnSettings" class="icon-btn" aria-label="设置">⚙</button>
+      </div>
+    </header>
+
+    <main id="content">
+      <!-- ===== 扫描 / 存储分析 ===== -->
+      <section id="page-scan" class="page active">
+        <div class="kpi-grid">
+          <div class="card kpi"><div class="kpi-label">扫描文件数</div><div class="kpi-val" id="kpiFiles">0</div><div class="kpi-sub">FILES INDEXED</div></div>
+          <div class="card kpi"><div class="kpi-label">累计占用</div><div class="kpi-val accent" id="kpiBytes">0 B</div><div class="kpi-sub">TOTAL SIZE</div></div>
+          <div class="card kpi"><div class="kpi-label">目录数 / 耗时</div><div class="kpi-val" id="kpiDirs">0</div><div class="kpi-sub" id="kpiElapsed">0.0 s</div></div>
+          <div class="card kpi"><div class="kpi-label">当前扫描速率</div><div class="kpi-val mint" id="kpiRate">0 B/s</div><div class="kpi-sub" id="kpiCmd">CMD 待命</div></div>
+        </div>
+
+        <div class="card">
+          <div class="row between">
+            <div>
+              <div class="section-title">扫描目标</div>
+              <div class="target-line" id="scanTargetLabel">演示数据集 · 内部存储</div>
+            </div>
+            <button class="btn ghost small" id="btnPickFolder">选文件夹</button>
+            <input type="file" id="folderInput" webkitdirectory multiple hidden>
+          </div>
+          <div class="scan-actions">
+            <button class="btn primary big" id="btnScan">▶ 开始扫描</button>
+            <button class="btn danger big hidden" id="btnCancelScan">■ 取消扫描</button>
+          </div>
+          <div class="row gap wrap small-switches">
+            <label class="switch-line"><input type="checkbox" id="chkTerminal" checked><span>终端回车确认</span></label>
+            <label class="switch-line"><input type="checkbox" id="chkKeepTerminal"><span>完成后保留终端卡片</span></label>
+          </div>
+          <div class="scan-status" id="scanStatus">待命 · 点击开始扫描后先弹出终端确认窗口（按回车启动）</div>
+        </div>
+
+        <div class="card terminal-card hidden" id="terminalCard">
+          <div class="terminal-head">
+            <span class="tdot red"></span><span class="tdot amber"></span><span class="tdot green"></span>
+            <span class="terminal-title" id="terminalTitle">JIAOHAO OS DISK SCAN :: C: [LIVE TRAVERSAL]</span>
+            <button class="term-close" id="terminalClose" aria-label="关闭终端">✕</button>
+          </div>
+          <pre id="terminalLog" class="terminal-body"></pre>
+        </div>
+
+        <div class="card">
+          <div class="row between"><div class="section-title">空间构成</div><div class="section-sub" id="donutSub">0 类型</div></div>
+          <div class="chart-grid-2">
+            <canvas id="donutChart" class="chart" height="176"></canvas>
+            <div id="typeBars" class="type-bars"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row between"><div class="section-title">实时速率</div><div class="section-sub" id="rateNow">0 B/s</div></div>
+          <canvas id="rateChart" class="chart" height="116"></canvas>
+        </div>
+
+        <div class="card">
+          <div class="row between"><div class="section-title">性能实时监控</div><div class="section-sub">1 Hz · 后台采样</div></div>
+          <div class="perf-grid">
+            <div class="perf-item"><div class="perf-label"><span class="dot cyan"></span>CPU</div><div class="perf-val" id="pmCpu">0%</div><canvas id="pmCpuChart" class="chart mini" height="46"></canvas></div>
+            <div class="perf-item"><div class="perf-label"><span class="dot violet"></span>内存</div><div class="perf-val" id="pmMem">0%</div><canvas id="pmMemChart" class="chart mini" height="46"></canvas></div>
+            <div class="perf-item"><div class="perf-label"><span class="dot pink"></span>磁盘</div><div class="perf-val" id="pmDisk">0 MB/s</div><canvas id="pmDiskChart" class="chart mini" height="46"></canvas></div>
+            <div class="perf-item"><div class="perf-label"><span class="dot mint"></span>网络</div><div class="perf-val" id="pmNet">0 KB/s</div><canvas id="pmNetChart" class="chart mini" height="46"></canvas></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row between"><div class="section-title">大文件 Top 20</div><div class="section-sub" id="topCount">0 项</div></div>
+          <div id="topFiles" class="file-list"><div class="empty">暂无扫描数据 · 点击「开始扫描」</div></div>
+        </div>
+
+        <div class="card">
+          <div class="row between"><div class="section-title">扫描日志</div><button class="btn ghost tiny" id="btnScanHistory">历史记录</button></div>
+          <div id="scanLog" class="log-list"><div class="log-line">系统就绪 · Jiahao OS Mobile</div></div>
+          <div id="scanHistory" class="history-list hidden"></div>
+        </div>
+      </section>
+
+      <!-- ===== 行情 / 股票 ===== -->
+      <section id="page-stocks" class="page">
+        <div class="card stock-head">
+          <div>
+            <div class="section-title">美股行情 · 交易终端</div>
+            <div class="section-sub">本地随机游走 · 完全离线</div>
+          </div>
+          <button class="chip" id="stockAccountChip">● 未登录</button>
+        </div>
+
+        <div class="card stock-index">
+          <div class="row between">
+            <div>
+              <div class="kpi-label">纳斯达克综合指数 · IXIC</div>
+              <div class="index-value" id="idxValue">3286.42</div>
+              <div class="index-change" id="idxChange">+0.00%</div>
+            </div>
+            <div class="stock-head-actions">
+              <button class="btn ghost tiny" id="btnRefreshStocks">↻ 刷新</button>
+              <label class="switch-line tiny"><input type="checkbox" id="chkAutoStocks" checked><span>自动</span></label>
+            </div>
+          </div>
+          <div class="section-sub" id="stockTime"></div>
+          <canvas id="indexKline" class="chart kline" height="190"></canvas>
+        </div>
+
+        <div class="card stock-watch">
+          <div class="row between"><div class="section-title">自选股</div><div class="section-sub">红涨绿跌</div></div>
+          <div id="watchlist" class="watchlist"></div>
+        </div>
+
+        <div class="card stock-detail">
+          <div class="row between">
+            <div><div class="section-title" id="selStockTitle">苹果 AAPL</div><div class="section-sub" id="selStockMeta">日 K · 36 交易日</div></div>
+            <div class="index-change" id="selStockQuote">--</div>
+          </div>
+          <div class="legend"><span class="ma5">MA5</span><span class="ma10">MA10</span><span class="dim">拖动查看十字线 · 双指缩放</span></div>
+          <canvas id="stockKline" class="chart kline" height="250"></canvas>
+        </div>
+      </section>
+
+      <!-- ===== 监控 ===== -->
+      <section id="page-monitor" class="page">
+        <div class="seg" id="monitorSeg">
+          <button data-seg="hw" class="active">硬件信息</button>
+          <button data-seg="perf">性能监控</button>
+        </div>
+        <div id="monHw">
+          <div class="card"><div class="section-title">设备静态信息</div><div id="hwStatic" class="kv-list"></div></div>
+          <div class="card"><div class="row between"><div class="section-title">实时监控</div><div class="section-sub" id="hwLiveStamp">1 Hz</div></div><div id="hwLive" class="hw-grid"></div></div>
+        </div>
+        <div id="monPerf" class="hidden">
+          <div class="card"><div class="row between"><div class="section-title">CPU / 帧率</div><div class="section-sub" id="perfFps">-- FPS</div></div><canvas id="perfCpuChart" class="chart" height="112"></canvas></div>
+          <div class="card"><div class="row between"><div class="section-title">内存占用</div><div class="section-sub" id="perfMemNow">-- MB</div></div><canvas id="perfMemChart" class="chart" height="112"></canvas></div>
+          <div class="card"><div class="row between"><div class="section-title">网络下行 / 延迟</div><div class="section-sub" id="perfNetNow">--</div></div><canvas id="perfNetChart" class="chart" height="112"></canvas></div>
+          <div class="card"><div class="section-sub">采样说明：1 Hz 采样，仅当前页面可见且应用在前台时刷新；浏览器受限项以本应用 FPS / JS 堆 / 网络估计值展示。</div></div>
+        </div>
+      </section>
+
+      <!-- ===== 工具 ===== -->
+      <section id="page-tools" class="page">
+        <div class="card"><div class="section-title">快捷工具</div><div class="section-sub">PWA 可用能力 · 系统级能力在原生壳中可扩展</div></div>
+        <div id="toolGrid" class="tool-grid"></div>
+      </section>
+
+      <!-- ===== 音乐 ===== -->
+      <section id="page-music" class="page">
+        <div class="card music-now">
+          <div class="row between">
+            <div><div class="kpi-label">NOW PLAYING</div><div class="music-title" id="musicTitle">嘉豪の小曲完整版</div><div class="section-sub" id="musicState">待播放</div></div>
+            <canvas id="musicViz" class="music-viz" height="72"></canvas>
+          </div>
+          <div class="track-chips">
+            <button class="chip active" data-track="0">♪ 嘉豪の小曲</button>
+            <button class="chip" data-track="1">♪ Faded</button>
+          </div>
+          <input type="range" id="musicSeek" class="range" min="0" max="100" value="0" step="0.1" aria-label="播放进度">
+          <div class="row between"><span class="section-sub" id="musicTime">00:00 / 00:00</span><span class="section-sub" id="musicLoopLabel">单曲循环</span></div>
+          <div class="music-controls">
+            <button class="btn ghost" id="btnPrevTrack" aria-label="重播/上一首">↺</button>
+            <button class="btn primary round" id="btnMusicPlay" aria-label="播放/暂停">▶</button>
+            <button class="btn mvp-btn" id="btnMvp">✦ MVP 结算 ✦</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="section-title">VOLUME SYNTH · JIAOHAO OS · BGM MIXER</div>
+          <div class="slider-row"><span>VOLUME</span><input type="range" id="volSlider" class="range" min="0" max="1" step="0.01" value="0.55"><span class="slider-val" id="volVal">55</span></div>
+          <div class="slider-row"><span class="mint">LOW</span><input type="range" id="eqLow" class="range" min="0" max="1" step="0.01" value="0.65"><span class="slider-val" id="eqLowVal">65</span></div>
+          <div class="slider-row"><span class="amber">MID</span><input type="range" id="eqMid" class="range" min="0" max="1" step="0.01" value="0.65"><span class="slider-val" id="eqMidVal">65</span></div>
+          <div class="slider-row"><span class="cyan">HI</span><input type="range" id="eqHi" class="range" min="0" max="1" step="0.01" value="0.65"><span class="slider-val" id="eqHiVal">65</span></div>
+          <div class="row gap">
+            <button class="btn ghost small" id="btnMusicMute">静音</button>
+            <button class="btn ghost small" id="btnMusicLoop">单曲循环：开</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 设置 ===== -->
+      <section id="page-settings" class="page">
+        <div class="card">
+          <div class="section-title">外观与动效</div>
+          <label class="setting-row"><span>装逼模式（霓虹粉主题 / 增强粒子，默认开启）</span><input type="checkbox" id="setFlex" checked></label>
+          <div class="setting-row col"><span>背景代码雨密度</span>
+            <div class="seg small" id="setDensity">
+              <button data-d="0">关</button><button data-d="1">低</button><button data-d="2">中</button><button data-d="3" class="active">高</button>
+            </div>
+          </div>
+          <div class="setting-row"><span>重播开场动画（掌纹 → 开机视频 → Logo 视频）</span><button class="btn ghost small" id="btnReplayIntro">重播</button></div>
+        </div>
+        <div class="card">
+          <div class="section-title">离线与同步</div>
+          <div class="section-sub" id="offlineStatus">离线可用 · 数据保存在本机</div>
+          <div class="setting-row"><span>本地数据导出（设置 / 账户 / 历史 / 自选）</span><button class="btn ghost small" id="btnExport">导出 JSON</button></div>
+          <div class="setting-row"><span>导入备份</span><button class="btn ghost small" id="btnImport">选择文件</button><input type="file" id="importFile" accept="application/json" hidden></div>
+          <div class="setting-row"><span>同步（预留 WebDAV / REST 接口，当前本地备份模拟）</span><button class="btn ghost small" id="btnSyncNow">立即同步</button></div>
+          <div class="section-sub" id="syncInfo">尚未同步</div>
+        </div>
+        <div class="card">
+          <div class="section-title">权限与隐私说明</div>
+          <div class="section-sub">PWA 不申请存储、位置、通讯录、麦克风等系统敏感权限；通知 / 振动 / 屏幕常亮 / 全屏仅在你点击对应工具时按需触发。所有数据默认只保存在本机浏览器（localStorage），不主动上传网络。</div>
+        </div>
+        <div class="card">
+          <div class="section-title">关于 Jiahao OS Mobile</div>
+          <div class="section-sub">v2.2 PWA · 离线可用 · 掌纹解锁 · 开机/Logo 本地视频 · 终端回车确认扫盘 · 股票登录与灵动岛 · 日 K 线 · 设备监控 · 音乐合成器 · MVP 结算视频。</div>
+          <div class="row gap" style="margin-top:10px">
+            <button class="btn ghost small hidden" id="btnInstall">添加到主屏</button>
+            <button class="btn ghost small" id="btnResetData">重置本地数据</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="miniPlayer" class="miniplayer hidden">
+      <div class="mini-art">♪</div>
+      <div class="mini-info"><div class="mini-title" id="miniTitle">嘉豪の小曲完整版</div><div class="mini-sub" id="miniSub">JIAHAO OS · BGM</div></div>
+      <button class="icon-btn" id="miniPlay" aria-label="播放/暂停">▶</button>
+      <button class="icon-btn" id="miniOpen" aria-label="打开音乐">⌃</button>
+    </div>
+
+    <nav class="bottomnav" aria-label="主导航">
+      <button class="nav-btn active" data-tab="scan"><span class="nav-ic">▤</span><span>扫描</span></button>
+      <button class="nav-btn" data-tab="stocks"><span class="nav-ic">〽</span><span>行情</span></button>
+      <button class="nav-btn" data-tab="monitor"><span class="nav-ic">◉</span><span>监控</span></button>
+      <button class="nav-btn" data-tab="tools"><span class="nav-ic">▦</span><span>工具</span></button>
+      <button class="nav-btn" data-tab="music"><span class="nav-ic">♪</span><span>音乐</span></button>
+    </nav>
+  </div>
+
+  <!-- ============ 终端确认弹层（替代 CMD，回车启动扫盘） ============ -->
+  <div id="terminalModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card terminal-modal">
+      <div class="terminal-head">
+        <span class="tdot red"></span><span class="tdot amber"></span><span class="tdot green"></span>
+        <span class="terminal-title" id="gateTitle">JIAOHAO OS DISK SCAN :: C: [WAIT ENTER]</span>
+      </div>
+      <div class="terminal-body gate-body">
+        <div>================================================</div>
+        <div> JIAOHAO OS  /  SCAN CONFIRM WINDOW</div>
+        <div>================================================</div>
+        <div id="gateTarget"> TARGET : 演示数据集 · 内部存储</div>
+        <div> STEP   : ANY INPUT IS IGNORED | PRESS ENTER</div>
+        <div>================================================</div>
+        <div class="term-prompt">
+          <span class="prompt">&gt;&gt;</span>
+          <input id="gateInput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="PRESS ENTER TO START SCAN" enterkeyhint="go">
+        </div>
+        <div class="gate-note">任意内容不校验 · 按回车（Enter）立即启动扫盘</div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn ghost" id="gateCancel">取消</button>
+        <button class="btn primary" id="gateEnter">ENTER 回车启动</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 股票登录底部弹层 ============ -->
+  <div id="loginSheet" class="modal sheet hidden" role="dialog" aria-modal="true">
+    <div class="sheet-card">
+      <div class="row between">
+        <div><div class="sheet-title">股票账户登录</div><div class="section-sub">STOCK TERMINAL · ACCOUNT LOGIN</div></div>
+        <button class="icon-btn" id="loginClose" aria-label="关闭">✕</button>
+      </div>
+      <div class="field"><label for="loginAccount">账户名</label><input id="loginAccount" maxlength="24" autocomplete="off" placeholder="输入账户名"></div>
+      <div class="field"><label for="loginPassword">密码</label><input id="loginPassword" type="password" maxlength="32" autocomplete="off" placeholder="输入密码"></div>
+      <div class="row gap end">
+        <button class="btn ghost" id="loginCancel">取消</button>
+        <button class="btn primary" id="loginSubmit">登 录</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MVP 全屏视频 ============ -->
+  <div id="mvpModal" class="modal full hidden" role="dialog" aria-modal="true">
+    <div class="mvp-wrap">
+      <div class="mvp-head">
+        <span class="mvp-badge">MVP 结算</span>
+        <span class="mvp-title">梦的翅膀</span>
+        <button class="icon-btn" id="mvpClose" aria-label="关闭">✕</button>
+      </div>
+      <div class="mvp-stage">
+        <video id="mvpVideo" src="assets/mvp.mp4" playsinline preload="auto"></video>
+        <div id="mvpMsg" class="mvp-msg hidden"></div>
+      </div>
+      <div class="mvp-ctrl">
+        <input type="range" id="mvpSeek" class="range" min="0" max="100" value="0" step="0.1" aria-label="MVP 播放进度">
+        <div class="row between"><span id="mvpTime" class="section-sub">00:00 / 00:00</span>
+          <div class="row gap">
+            <button class="btn ghost small" id="mvpBack5">-5s</button>
+            <button class="btn primary small" id="mvpPlay">暂停</button>
+            <button class="btn ghost small" id="mvpFwd5">+5s</button>
+            <button class="btn ghost small" id="mvpReplay">重播</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+</div>
+<script src="js/charts.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

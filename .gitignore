@@ -1,0 +1,19 @@
+# build outputs / 构建产物
+bin/
+obj/
+publish-*/
+release-artifacts/
+*.user
+*.suo
+*.log
+app-error.log
+.DS_Store
+Thumbs.db
+
+# large legacy / mobile cache / temp / 旧版与临时文件
+legacy-electron/
+tools/IntroVideo/frames*/
+tools/IntroVideo/palmsample/
+tools/IntroVideo/*.mp4
+mobile/preview/_debug*
+node_modules/
